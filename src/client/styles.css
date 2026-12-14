@@ -1,0 +1,118 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/inter";
+
+/* `dark:` follows the phone's setting, and also applies inside the always-dark `.dark` screens. */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    @slot;
+  }
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+}
+
+/*
+ * Colors are the Figma "Tokens" variables (Dark and Light modes), one CSS variable each.
+ * Dark is the default; the phone's setting switches to light. There is no in-app toggle.
+ * Photo-first screens (Hari ini, Mode masak, Catatan asli) stay dark: wrap them in `.dark`.
+ */
+:root,
+.dark {
+  color-scheme: dark;
+  --bg: #08090a;
+  --surface: #111214;
+  --surface-2: #16171a;
+  --border: rgb(255 255 255 / 0.08);
+  --ink: #ffffff;
+  --text-primary: #f7f8f8;
+  --text-body: #e6e8ec;
+  --text-muted: #9ca2b0;
+  --text-dim: #5c6270;
+  --accent-glow: #786eff;
+  --accent-text: #a9a3ff;
+  --danger: #f26b6b;
+  --danger-text: #ff8a8a;
+  --warning: #f5a524;
+  --warning-text: #fcd68a;
+  --star: #ffc53d;
+  --whatsapp: #25d366;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #f6f6f8;
+    --surface: #ffffff;
+    --surface-2: #eeeef2;
+    --border: rgb(11 12 14 / 0.09);
+    --ink: #0b0c0e;
+    --text-primary: #111214;
+    --text-body: #2c2f36;
+    --text-muted: #5e6470;
+    --text-dim: #8a8f9a;
+    --accent-glow: #6a5ff0;
+    --accent-text: #5046e5;
+    --danger: #e5484d;
+    --danger-text: #c62a2f;
+    --warning: #e79b00;
+    --warning-text: #8f5b00;
+  }
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* The app's own names: bg-surface, text-text-muted, text-accent-text, ... */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-text-primary: var(--text-primary);
+  --color-text-body: var(--text-body);
+  --color-text-muted: var(--text-muted);
+  --color-text-dim: var(--text-dim);
+  --color-accent-glow: var(--accent-glow);
+  --color-accent-text: var(--accent-text);
+  --color-danger: var(--danger);
+  --color-danger-text: var(--danger-text);
+  --color-warning: var(--warning);
+  --color-warning-text: var(--warning-text);
+  --color-star: var(--star);
+  --color-whatsapp: var(--whatsapp);
+
+  /* The names shadcn components use, mapped onto the tokens. */
+  --color-background: var(--bg);
+  --color-foreground: var(--text-primary);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text-primary);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--text-primary);
+  --color-primary: var(--accent-glow);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--text-primary);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--text-muted);
+  --color-accent: var(--surface-2);
+  --color-accent-foreground: var(--text-primary);
+  --color-destructive: var(--danger);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--accent-glow);
+
+  /* Kumo geometry: 8–10px buttons. */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+}
