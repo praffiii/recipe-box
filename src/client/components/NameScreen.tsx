@@ -6,6 +6,7 @@ import { callApi } from "../api.ts"
 import { greeting } from "../greeting.ts"
 import { useMediaQuery } from "../lib/useMediaQuery.ts"
 import { Logo } from "./Logo.tsx"
+import { StickyBar } from "./StickyBar.tsx"
 import { Button } from "./ui/button.tsx"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog.tsx"
 import { Field, FieldDescription, FieldError } from "./ui/field.tsx"
@@ -117,14 +118,14 @@ export function NameScreen({ initialName, hour, onSaved, onCancel }: Props) {
         </div>
         {field}
       </div>
-      <div className="fixed inset-x-0 bottom-0 flex gap-3 border-t bg-bg/82 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-[10px]">
+      <StickyBar>
         {onCancel && (
           <Button type="button" variant="outline" size="xl" onClick={onCancel} className="flex-1 font-semibold">
             Batal
           </Button>
         )}
         {saveButton}
-      </div>
+      </StickyBar>
     </div>
   )
 }

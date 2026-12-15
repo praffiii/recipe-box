@@ -19,4 +19,47 @@ export const MeGroup = HttpApiGroup.make("me")
   // Sets the signed-in person's own name; the email always comes from the verified token.
   .add(HttpApiEndpoint.put("setName", "/api/me", { payload: Schema.Struct({ name: Name }), success: Me }))
 
-export const Api = HttpApi.make("recipe-box").add(MeGroup)
+/** Longest title and recipe text the form and the API accept. */
+export const TITLE_MAX_LENGTH = 100
+export const TEXT_MAX_LENGTH = 20_000
+
+/** What the person types when adding a recipe. Only the title is required. */
+export const NewRecipe = Schema.Struct({
+  title: Schema.Trim.check(Schema.isNonEmpty(), Schema.isMaxLength(TITLE_MAX_LENGTH)),
+  text: Schema.Trim.check(Schema.isMaxLength(TEXT_MAX_LENGTH))
+})
+
+/** A tile in the recipe grid. `author` is the name the family sees, or the email part before @. */
+export class RecipeSummary extends Schema.Class<RecipeSummary>("RecipeSummary")({
+  id: Schema.String,
+  title: Schema.String,
+  author: Schema.String
+}) {}
+
+/** The recipe page. `text` is in the recipe text format (docs/specs, "Recipe text format"). */
+export class Recipe extends Schema.Class<Recipe>("Recipe")({
+  id: Schema.String,
+  title: Schema.String,
+  text: Schema.String,
+  author: Schema.String,
+  createdAt: Schema.String
+}) {}
+
+/** No recipe with this id, or it was deleted. */
+export class RecipeNotFound extends Schema.TaggedError<RecipeNotFound>()("RecipeNotFound", {}, { httpApiStatus: 404 }) {}
+
+export const RecipesGroup = HttpApiGroup.make("recipes")
+  // Newest first; deleted recipes are left out. `q` keeps recipes whose title or text contains it.
+  .add(
+    HttpApiEndpoint.get("list", "/api/recipes", {
+      query: { q: Schema.optionalKey(Schema.String) },
+      success: Schema.Array(RecipeSummary)
+    })
+  )
+  // The author is always the signed-in person.
+  .add(HttpApiEndpoint.post("create", "/api/recipes", { payload: NewRecipe, success: Schema.Struct({ id: Schema.String }) }))
+  .add(
+    HttpApiEndpoint.get("get", "/api/recipes/:id", { params: { id: Schema.String }, success: Recipe, error: RecipeNotFound })
+  )
+
+export const Api = HttpApi.make("recipe-box").add(MeGroup).add(RecipesGroup)
