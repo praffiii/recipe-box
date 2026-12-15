@@ -7,12 +7,26 @@ const api = (path: string, init?: RequestInit) => exports.default.fetch(`https:/
 const setName = (body: { readonly name: string; readonly email?: string }) =>
   api("/api/me", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
 
+const createRecipe = (body: { readonly title: string; readonly text: string }) =>
+  api("/api/recipes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+
+const created = async (body: { readonly title: string; readonly text: string }) => {
+  const res = await createRecipe(body)
+  expect(res.status).toBe(200)
+  const { id } = await res.json<{ id: string }>()
+  return id
+}
+
+/** Titles a search finds, sorted. */
+const titles = async (q: string) =>
+  (await (await api(`/api/recipes?q=${encodeURIComponent(q)}`)).json<Array<{ title: string }>>()).map((r) => r.title).toSorted()
+
 const members = async () =>
   (await env.DB.prepare("select email, name from member order by email").all()).results
 
 describe("api", () => {
   beforeEach(async () => {
-    await env.DB.prepare("delete from member").run()
+    await env.DB.batch([env.DB.prepare("delete from member"), env.DB.prepare("delete from recipe")])
   })
 
   it("returns JSON 404 for an unknown API route", async () => {
@@ -53,5 +67,74 @@ describe("api", () => {
 
   it("accepts a name of exactly 30 characters", async () => {
     expect((await setName({ name: "x".repeat(30) })).status).toBe(200)
+  })
+
+  describe("recipes", () => {
+    it("saves a recipe with only a title", async () => {
+      const id = await created({ title: "  Rendang Nenek ", text: "" })
+      const res = await api(`/api/recipes/${id}`)
+      expect(res.status).toBe(200)
+      expect(await res.json()).toMatchObject({ id, title: "Rendang Nenek", text: "", author: "dev" })
+    })
+
+    it("keeps the recipe text exactly, apart from surrounding blank lines", async () => {
+      const text = "Bahan lapisan hijau:\n- 3 butir telur\n→ aduk\n\n  sejumput garam"
+      const id = await created({ title: "Lumpur Surga", text: `\n${text}\n\n` })
+      expect(await (await api(`/api/recipes/${id}`)).json()).toMatchObject({ text })
+    })
+
+    it("lists recipes newest first under the author's chosen name", async () => {
+      await created({ title: "Sop Buntut", text: "" })
+      await created({ title: "Gado-gado", text: "" })
+      await setName({ name: "Mama" })
+      // Same-millisecond inserts would tie; make the order explicit.
+      await env.DB.prepare("update recipe set created_at = '2026-01-01T00:00:00.000Z' where title = 'Sop Buntut'").run()
+
+      const list = await (await api("/api/recipes")).json()
+      expect(list).toEqual([
+        { id: expect.any(String), title: "Gado-gado", author: "Mama" },
+        { id: expect.any(String), title: "Sop Buntut", author: "Mama" }
+      ])
+    })
+
+    it("searches titles and recipe text, ignoring case", async () => {
+      await created({ title: "Rendang Nenek", text: "- 1 kg daging sapi" })
+      await created({ title: "Sop Buntut", text: "- buntut SAPI\n- wortel" })
+      await created({ title: "Gado-gado", text: "- kacang" })
+      expect(await titles("rendang")).toEqual(["Rendang Nenek"])
+      expect(await titles("sapi")).toEqual(["Rendang Nenek", "Sop Buntut"])
+      expect(await titles("  WORTEL ")).toEqual(["Sop Buntut"])
+      expect(await titles("")).toHaveLength(3)
+    })
+
+    it("treats % and _ in a search as plain characters", async () => {
+      await created({ title: "Kue 100%", text: "" })
+      await created({ title: "Kue biasa", text: "" })
+      const res = await api(`/api/recipes?q=${encodeURIComponent("100%")}`)
+      expect(await res.json()).toEqual([{ id: expect.any(String), title: "Kue 100%", author: "dev" }])
+      expect(await (await api("/api/recipes?q=_")).json()).toEqual([])
+    })
+
+    it("hides deleted recipes from the list and the recipe page", async () => {
+      const id = await created({ title: "Kue Bawang", text: "" })
+      await env.DB.prepare("update recipe set deleted_at = 'x', deleted_by = 'x' where id = ?").bind(id).run()
+      expect(await (await api("/api/recipes")).json()).toEqual([])
+      expect((await api(`/api/recipes/${id}`)).status).toBe(404)
+    })
+
+    it("answers 404 for a recipe that doesn't exist", async () => {
+      const res = await api("/api/recipes/nope")
+      expect(res.status).toBe(404)
+      expect(await res.json()).toMatchObject({ _tag: "RecipeNotFound" })
+    })
+
+    it.each([
+      ["has no title", { title: "  ", text: "isi" }],
+      ["has a title over 100 characters", { title: "x".repeat(101), text: "" }],
+      ["has text over 20,000 characters", { title: "Panjang", text: "x".repeat(20_001) }]
+    ])("refuses a recipe that %s", async (_, body) => {
+      expect((await createRecipe(body)).status).toBe(400)
+      expect(await (await api("/api/recipes")).json()).toEqual([])
+    })
   })
 })

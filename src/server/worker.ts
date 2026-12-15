@@ -5,6 +5,7 @@ import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../shared/api.ts"
 import { readAccessConfig, verifyAccess } from "./access.ts"
 import { MeLive } from "./api/me.ts"
+import { RecipesLive } from "./api/recipes.ts"
 import { CurrentUser } from "./CurrentUser.ts"
 import { D1Live } from "./db/Db.ts"
 
@@ -16,7 +17,7 @@ const NotFoundLive = HttpRouter.add(
 )
 
 const AppLive = Layer.mergeAll(HttpApiBuilder.layer(Api), NotFoundLive).pipe(
-  Layer.provide([MeLive]),
+  Layer.provide([MeLive, RecipesLive]),
   Layer.provide(D1Live(env.DB)),
   Layer.provide(HttpServer.layerServices)
 )

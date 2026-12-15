@@ -7,6 +7,8 @@ import { googleFirstName } from "../identity.ts"
 export const Route = createRootRoute({
   // `?nama=true` reopens "Mau dipanggil apa?" over the current page, so the phone's back button closes it.
   validateSearch: (search: { readonly nama?: unknown }): { nama?: true } => (search.nama === true ? { nama: true } : {}),
+  // Loaded once; saving a name calls router.invalidate(). Searching on home must not refetch it.
+  staleTime: Number.POSITIVE_INFINITY,
   loader: async () => {
     const me = await callApi((client) => client.me.get())
     return {
@@ -37,7 +39,11 @@ function Root() {
 
   return (
     <>
-      <main inert={open} className="mx-auto min-h-dvh max-w-160 px-5 pt-14">
+      {/* The soft violet glow at the top of every screen. */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-100 overflow-hidden">
+        <div className="absolute -top-55 left-1/2 h-90 w-130 -translate-x-1/2 rounded-full bg-accent-glow/22 blur-[60px]" />
+      </div>
+      <main inert={open} className="relative mx-auto min-h-dvh max-w-160 px-5 pt-14">
         <Outlet />
       </main>
       {open && (

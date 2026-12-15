@@ -10,33 +10,53 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ResepIdRouteImport } from './routes/resep/$id'
+import { Route as ResepBaruRouteImport } from './routes/resep/baru'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResepIdRoute = ResepIdRouteImport.update({
+  id: '/resep/$id',
+  path: '/resep/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResepBaruRoute = ResepBaruRouteImport.update({
+  id: '/resep/baru',
+  path: '/resep/baru',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/resep/$id': typeof ResepIdRoute
+  '/resep/baru': typeof ResepBaruRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/resep/$id': typeof ResepIdRoute
+  '/resep/baru': typeof ResepBaruRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/resep/$id': typeof ResepIdRoute
+  '/resep/baru': typeof ResepBaruRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/resep/$id' | '/resep/baru'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/resep/$id' | '/resep/baru'
+  id: '__root__' | '/' | '/resep/$id' | '/resep/baru'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ResepIdRoute: typeof ResepIdRoute
+  ResepBaruRoute: typeof ResepBaruRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +68,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/resep/$id': {
+      id: '/resep/$id'
+      path: '/resep/$id'
+      fullPath: '/resep/$id'
+      preLoaderRoute: typeof ResepIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/resep/baru': {
+      id: '/resep/baru'
+      path: '/resep/baru'
+      fullPath: '/resep/baru'
+      preLoaderRoute: typeof ResepBaruRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ResepIdRoute: ResepIdRoute,
+  ResepBaruRoute: ResepBaruRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
