@@ -37,6 +37,11 @@
   --warning-text: #fcd68a;
   --star: #ffc53d;
   --whatsapp: #25d366;
+  /* The same in both themes: Figma gradients can't use variables. */
+  --button-from: #8b84ff;
+  --button-to: #5e6ad2;
+  --button-edge: #4a55b5;
+  --button-highlight: rgb(255 255 255 / 0.25);
 }
 
 @media (prefers-color-scheme: light) {
@@ -80,6 +85,9 @@
   --color-warning-text: var(--warning-text);
   --color-star: var(--star);
   --color-whatsapp: var(--whatsapp);
+  --color-button-from: var(--button-from);
+  --color-button-to: var(--button-to);
+  --color-button-edge: var(--button-edge);
 
   /* The names shadcn components use, mapped onto the tokens. */
   --color-background: var(--bg);
