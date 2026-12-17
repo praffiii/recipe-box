@@ -11,6 +11,12 @@ import { imageType, PHOTO_MAX_BYTES, Photos } from "../photos/Photos.ts"
 const nameOf = (email: string) => `coalesce(m.name, substr(${email}, 1, instr(${email}, '@') - 1))`
 const AUTHOR = nameOf("r.created_by")
 
+/**
+ * Saved text keeps the word but drops the `[?word]` marker from "Dari foto": the person checked the
+ * text before saving (docs/specs, "Unsure words").
+ */
+export const checked = (text: string) => text.replaceAll(/\[\?([^\]\n]+)\]/g, "$1")
+
 /** A row whose `favorite` comes from SQLite's `exists (...)`: 0 or 1, as SQLite has no booleans. */
 type FavoriteRow<A extends { readonly favorite: boolean }> = Omit<A, "favorite"> & { readonly favorite: 0 | 1 }
 
@@ -63,7 +69,7 @@ export const RecipesLive = HttpApiBuilder.group(Api, "recipes", (handlers) =>
         Effect.gen(function*() {
           const { email } = yield* CurrentUser
           const id = crypto.randomUUID()
-          yield* sql`insert into recipe (id, title, text, created_by) values (${id}, ${title}, ${text}, ${email})`
+          yield* sql`insert into recipe (id, title, text, created_by) values (${id}, ${title}, ${checked(text)}, ${email})`
           return { id }
         }).pipe(Effect.orDie))
       .handle("get", ({ params: { id } }) =>
@@ -129,7 +135,7 @@ export const RecipesLive = HttpApiBuilder.group(Api, "recipes", (handlers) =>
         }).pipe(Effect.catchTag("SqlError", Effect.die)))
       .handle("update", ({ params: { id }, payload: { title, text } }) =>
         Effect.gen(function*() {
-          const rows = yield* sql<{ readonly id: string }>`update recipe set title = ${title}, text = ${text}
+          const rows = yield* sql<{ readonly id: string }>`update recipe set title = ${title}, text = ${checked(text)}
             where id = ${id} and deleted_at is null returning id`.pipe(Effect.orDie)
           if (rows.length === 0) return yield* Effect.fail(new RecipeNotFound())
         }))

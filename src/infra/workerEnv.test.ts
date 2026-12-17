@@ -8,7 +8,8 @@ describe("workerEnv", () => {
       PHOTOS: "bucket",
       ACCESS_TEAM_DOMAIN: "praffi.cloudflareaccess.com",
       ACCESS_AUD: "dev",
-      ACCESS_DEV_BYPASS: "true"
+      ACCESS_DEV_BYPASS: "true",
+      AI_FAKE: "true"
     })
   })
 
@@ -16,5 +17,6 @@ describe("workerEnv", () => {
     const env = workerEnv({ dev: false, db: "db", photos: "bucket", aud: "aud-1", ai: "ai" })
     expect(env).toEqual({ DB: "db", PHOTOS: "bucket", ACCESS_TEAM_DOMAIN: "praffi.cloudflareaccess.com", ACCESS_AUD: "aud-1", AI: "ai" })
     expect("ACCESS_DEV_BYPASS" in env).toBe(false)
+    expect("AI_FAKE" in env).toBe(false)
   })
 })

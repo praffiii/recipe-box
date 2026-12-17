@@ -39,6 +39,9 @@ const r2Keys = async (recipeId: string) => (await env.PHOTOS.list({ prefix: `rec
 
 const today = async () => (await api("/api/today")).json<{ title: string } | null>()
 
+const readPhoto = (photo: string) =>
+  api("/api/read", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ photo }) })
+
 const created = async (body: { readonly title: string; readonly text: string }) => {
   const res = await createRecipe(body)
   expect(res.status).toBe(200)
@@ -192,6 +195,27 @@ describe("api", () => {
       expect(await photoIds(id)).toEqual([])
       expect(await r2Keys(id)).toEqual([])
       expect((await api(`/api/photos/${photoId}`, { method: "DELETE" })).status).toBe(404)
+    })
+  })
+
+  describe("dari foto", () => {
+    it("reads a photo into a title and recipe text, storing nothing", async () => {
+      const res = await readPhoto("data:image/jpeg;base64,/9j/4AAQ")
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ title: "Lumpur Surga", text: expect.stringContaining("[?pandan]") })
+      expect(await (await api("/api/recipes")).json()).toEqual([])
+    })
+
+    it.each([["a web link", "https://example.com/a.jpg"], ["an SVG", "data:image/svg+xml;base64,PHN2Zz4="]])(
+      "refuses %s",
+      async (_, photo) => expect((await readPhoto(photo)).status).toBe(400)
+    )
+
+    it("saves the checked word without its [?] marker", async () => {
+      const id = await created({ title: "Lumpur Surga", text: "- 1 sdt pasta [?pandan]\n- [?santan] kental" })
+      expect(await (await api(`/api/recipes/${id}`)).json()).toMatchObject({ text: "- 1 sdt pasta pandan\n- santan kental" })
+      await updateRecipe(id, { title: "Lumpur Surga", text: "- [?gula] pasir" })
+      expect(await (await api(`/api/recipes/${id}`)).json()).toMatchObject({ text: "- gula pasir" })
     })
   })
 

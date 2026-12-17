@@ -133,4 +133,24 @@ export const DeletedGroup = HttpApiGroup.make("deleted")
   // Erases the recipe and its photo files for good. Only a recipe already in "Baru dihapus" can be erased.
   .add(HttpApiEndpoint.delete("purge", "/api/deleted/:id", { params: { id: Schema.String }, error: RecipeNotFound }))
 
-export const Api = HttpApi.make("recipe-box").add(MeGroup).add(RecipesGroup).add(DeletedGroup)
+/** The model couldn't read the photo just now (busy, out of quota, or a broken reply). */
+export class ReadFailed extends Schema.TaggedError<ReadFailed>()("ReadFailed", {}, { httpApiStatus: 502 }) {}
+
+/** One shrunk photo as a `data:` URL, the form Workers AI takes images in. */
+export const PhotoDataUrl = Schema.String.check(
+  Schema.isPattern(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/),
+  Schema.isMaxLength(7_500_000)
+)
+
+// "Dari foto": one photo per request, so the phone can show progress per photo. Nothing is stored:
+// the photos go to R2 only when the person saves the checked recipe.
+export const ReadGroup = HttpApiGroup.make("read").add(
+  HttpApiEndpoint.post("photo", "/api/read", {
+    payload: Schema.Struct({ photo: PhotoDataUrl }),
+    // In the recipe text format; unsure words are marked `[?word]`. Empty strings: nothing readable.
+    success: Schema.Struct({ title: Schema.String, text: Schema.String }),
+    error: ReadFailed
+  })
+)
+
+export const Api = HttpApi.make("recipe-box").add(MeGroup).add(RecipesGroup).add(DeletedGroup).add(ReadGroup)

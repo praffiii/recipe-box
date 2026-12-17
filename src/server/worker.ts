@@ -4,7 +4,9 @@ import { FindMyWay, HttpRouter, HttpServer, HttpServerResponse } from "effect/ht
 import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../shared/api.ts"
 import { readAccessConfig, verifyAccess } from "./access.ts"
+import { Reader } from "./ai/Reader.ts"
 import { MeLive } from "./api/me.ts"
+import { ReadLive } from "./api/read.ts"
 import { DeletedLive, RecipesLive } from "./api/recipes.ts"
 import { CurrentUser } from "./CurrentUser.ts"
 import { D1Live } from "./db/Db.ts"
@@ -18,8 +20,8 @@ const NotFoundLive = HttpRouter.add(
 )
 
 const AppLive = Layer.mergeAll(HttpApiBuilder.layer(Api), NotFoundLive).pipe(
-  Layer.provide([MeLive, RecipesLive, DeletedLive]),
-  Layer.provide([D1Live(env.DB), Photos.layer(env.PHOTOS)]),
+  Layer.provide([MeLive, RecipesLive, DeletedLive, ReadLive]),
+  Layer.provide([D1Live(env.DB), Photos.layer(env.PHOTOS), Reader.fromEnv(env)]),
   Layer.provide(HttpServer.layerServices)
 )
 
