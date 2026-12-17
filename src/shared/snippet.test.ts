@@ -17,6 +17,12 @@ describe("snippet", () => {
     expect(snippet("- 1 bungkus santan", "santan")).toBe("1 bungkus santan")
   })
 
+  it("stays quick on text full of blank space", () => {
+    const started = performance.now()
+    expect(snippet(`${" \n".repeat(10_000)}x`, "santan")).toBeUndefined()
+    expect(performance.now() - started).toBeLessThan(50)
+  })
+
   it("is undefined when only the title matched", () => {
     expect(snippet(text, "rendang")).toBeUndefined()
     expect(snippet(text, " ")).toBeUndefined()

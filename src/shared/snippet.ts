@@ -1,10 +1,18 @@
+/** A list dot, step number or `→` at the start of a line. */
+const MARKER = /^(?:[-•]\s+|\d+[.)]\s+|→\s*)/
+
 /**
  * The bit of the recipe text around the first match of `query`, for search results (screen 8):
  * "…250 ml santan, 1 sdt pasta pandan…". Line breaks become ", ". Undefined when the text doesn't
  * contain the query (it matched the title only).
  */
 export const snippet = (text: string, query: string, room = 30): string | undefined => {
-  const flat = text.replaceAll(/\s*\n+\s*(?:[-•]\s+|\d+[.)]\s+|→\s*)?/g, ", ").replace(/^(?:[-•]\s+|\d+[.)]\s+|→\s*)/, "")
+  // Line by line, so the work stays linear in the text's length.
+  const flat = text
+    .split("\n")
+    .map((line) => line.trim().replace(MARKER, ""))
+    .filter((line) => line !== "")
+    .join(", ")
   const at = flat.toLowerCase().indexOf(query.trim().toLowerCase())
   if (query.trim() === "" || at === -1) return undefined
   // Widen to whole words on both sides.
