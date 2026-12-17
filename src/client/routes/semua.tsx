@@ -9,7 +9,14 @@ import { RecipeTile } from "../components/RecipeTile.tsx"
 
 // Screen 2, Semua resep: every recipe, newest first.
 export const Route = createFileRoute("/semua")({
-  loader: () => callApi((client) => client.recipes.list({ query: {} })),
+  staticData: { topBar: true },
+  // `?q=` is the computer's top-bar search, which filters this grid in place.
+  validateSearch: (search: { readonly q?: unknown }): { q?: string } => {
+    const q = typeof search.q === "number" ? String(search.q) : search.q
+    return typeof q === "string" && q.trim() !== "" ? { q } : {}
+  },
+  loaderDeps: ({ search: { q } }) => ({ q }),
+  loader: ({ deps: { q } }) => callApi((client) => client.recipes.list({ query: q === undefined ? {} : { q } })),
   component: AllRecipes
 })
 

@@ -14,6 +14,7 @@ import { useFavorite } from "../lib/useFavorite.ts"
 
 // Screen 1, Hari ini: one recipe a day for the whole family, full screen. Always dark, like a photo viewer.
 export const Route = createFileRoute("/")({
+  staticData: { topBar: true },
   loader: () => callApi((client) => client.recipes.today()),
   component: Today
 })

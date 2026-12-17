@@ -12,6 +12,7 @@ import { splitMatches } from "../format.ts"
 
 // Screen 8, Cari: results show a thumbnail, the title and the matching bit of the recipe text.
 export const Route = createFileRoute("/cari")({
+  staticData: { topBar: true },
   // `?q=` is the search, so back and reload keep it.
   validateSearch: (search: { readonly q?: unknown }): { q?: string } => {
     const q = typeof search.q === "number" ? String(search.q) : search.q

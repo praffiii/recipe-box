@@ -11,6 +11,10 @@ declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router
   }
+  interface StaticDataRouteOption {
+    /** The page shows the computer's top bar (D1, D2). */
+    topBar?: boolean
+  }
 }
 
 const root = document.getElementById("app")

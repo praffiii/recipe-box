@@ -15,6 +15,7 @@ import { useWakeLock } from "../../../lib/useWakeLock.ts"
 
 // Screen 3, Halaman resep: the first photo on top fading into the page, or "3 · Halaman resep (tanpa foto)".
 export const Route = createFileRoute("/resep/$id/")({
+  staticData: { topBar: true },
   loader: async ({ params: { id } }) => ({
     recipe: await callApi((client) =>
       client.recipes.get({ params: { id } }).pipe(Effect.catchTag("RecipeNotFound", () => Effect.succeed(null)))

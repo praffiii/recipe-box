@@ -9,6 +9,7 @@ import { RecipeTile } from "../components/RecipeTile.tsx"
 
 // The Favorit tab: the signed-in person's starred recipes, so parents can tap instead of typing a search.
 export const Route = createFileRoute("/favorit")({
+  staticData: { topBar: true },
   loader: async () => (await callApi((client) => client.recipes.list({ query: {} }))).filter((recipe) => recipe.favorite),
   component: Favorites
 })

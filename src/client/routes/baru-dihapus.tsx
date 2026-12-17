@@ -12,6 +12,7 @@ import { timeAgo } from "../format.ts"
 
 // Screen 9, Baru dihapus: deleted recipes wait here until someone restores them or erases them for good.
 export const Route = createFileRoute("/baru-dihapus")({
+  staticData: { topBar: true },
   loader: async () => ({
     recipes: await callApi((client) => client.deleted.list()),
     // Read once per load, not on every render.
