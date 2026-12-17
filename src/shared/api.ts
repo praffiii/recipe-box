@@ -61,9 +61,27 @@ export const RecipesGroup = HttpApiGroup.make("recipes")
   .add(
     HttpApiEndpoint.get("get", "/api/recipes/:id", { params: { id: Schema.String }, success: Recipe, error: RecipeNotFound })
   )
+  // Moves the recipe to "Baru dihapus" (soft delete); it stays restorable there.
+  .add(HttpApiEndpoint.delete("remove", "/api/recipes/:id", { params: { id: Schema.String }, error: RecipeNotFound }))
   // Anyone in the family can edit any recipe; the author stays who added it.
   .add(
     HttpApiEndpoint.put("update", "/api/recipes/:id", { params: { id: Schema.String }, payload: NewRecipe, error: RecipeNotFound })
   )
 
-export const Api = HttpApi.make("recipe-box").add(MeGroup).add(RecipesGroup)
+/** A recipe in "Baru dihapus". `deletedBy` is the name the family sees. */
+export class DeletedRecipe extends Schema.Class<DeletedRecipe>("DeletedRecipe")({
+  id: Schema.String,
+  title: Schema.String,
+  deletedBy: Schema.String,
+  deletedAt: Schema.String
+}) {}
+
+// "Baru dihapus" (screen 9). Recipes stay here until someone deletes them forever; there is no automatic purge.
+export const DeletedGroup = HttpApiGroup.make("deleted")
+  // Most recently deleted first.
+  .add(HttpApiEndpoint.get("list", "/api/deleted", { success: Schema.Array(DeletedRecipe) }))
+  .add(HttpApiEndpoint.post("restore", "/api/deleted/:id/restore", { params: { id: Schema.String }, error: RecipeNotFound }))
+  // Erases the recipe for good. Only a recipe already in "Baru dihapus" can be erased.
+  .add(HttpApiEndpoint.delete("purge", "/api/deleted/:id", { params: { id: Schema.String }, error: RecipeNotFound }))
+
+export const Api = HttpApi.make("recipe-box").add(MeGroup).add(RecipesGroup).add(DeletedGroup)

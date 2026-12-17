@@ -1,12 +1,13 @@
 import { Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { SqlClient } from "effect/sql"
-import { Api, Recipe, RecipeNotFound, RecipeSummary } from "../../shared/api.ts"
+import { Api, DeletedRecipe, Recipe, RecipeNotFound, RecipeSummary } from "../../shared/api.ts"
 import { CurrentUser } from "../CurrentUser.ts"
 
 // The byline: the author's chosen name, or the email part before @ until they pick one.
 // Joined at read time, so a new name shows on old recipes too.
-const AUTHOR = "coalesce(m.name, substr(r.created_by, 1, instr(r.created_by, '@') - 1))"
+const nameOf = (email: string) => `coalesce(m.name, substr(${email}, 1, instr(${email}, '@') - 1))`
+const AUTHOR = nameOf("r.created_by")
 
 
 export const RecipesLive = HttpApiBuilder.group(Api, "recipes", (handlers) =>
@@ -46,6 +47,42 @@ export const RecipesLive = HttpApiBuilder.group(Api, "recipes", (handlers) =>
         Effect.gen(function*() {
           const rows = yield* sql<{ readonly id: string }>`update recipe set title = ${title}, text = ${text}
             where id = ${id} and deleted_at is null returning id`.pipe(Effect.orDie)
+          if (rows.length === 0) return yield* Effect.fail(new RecipeNotFound())
+        }))
+      .handle("remove", ({ params: { id } }) =>
+        Effect.gen(function*() {
+          const { email } = yield* CurrentUser
+          const rows = yield* sql<{ readonly id: string }>`update recipe
+            set deleted_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), deleted_by = ${email}
+            where id = ${id} and deleted_at is null returning id`.pipe(Effect.orDie)
+          if (rows.length === 0) return yield* Effect.fail(new RecipeNotFound())
+        }))
+  }))
+
+export const DeletedLive = HttpApiBuilder.group(Api, "deleted", (handlers) =>
+  Effect.gen(function*() {
+    const sql = yield* SqlClient.SqlClient
+    const deletedBy = sql.literal(nameOf("r.deleted_by"))
+    return handlers
+      .handle("list", () =>
+        sql<DeletedRecipe>`select r.id, r.title, r.deleted_at, ${deletedBy} as deleted_by
+          from recipe r left join member m on m.email = r.deleted_by
+          where r.deleted_at is not null
+          order by r.deleted_at desc`.pipe(
+          Effect.map((rows) => rows.map((row) => new DeletedRecipe(row))),
+          Effect.orDie
+        ))
+      .handle("restore", ({ params: { id } }) =>
+        Effect.gen(function*() {
+          const rows = yield* sql<{ readonly id: string }>`update recipe set deleted_at = null, deleted_by = null
+            where id = ${id} and deleted_at is not null returning id`.pipe(Effect.orDie)
+          if (rows.length === 0) return yield* Effect.fail(new RecipeNotFound())
+        }))
+      .handle("purge", ({ params: { id } }) =>
+        Effect.gen(function*() {
+          // Photo and favorite rows go with it (on delete cascade).
+          const rows = yield* sql<{ readonly id: string }>`delete from recipe
+            where id = ${id} and deleted_at is not null returning id`.pipe(Effect.orDie)
           if (rows.length === 0) return yield* Effect.fail(new RecipeNotFound())
         }))
   }))

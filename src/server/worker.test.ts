@@ -16,6 +16,10 @@ const updateRecipe = (id: string, body: { readonly title: string; readonly text:
 /** Marks a recipe deleted straight in D1, as if someone had deleted it. */
 const markDeleted = (id: string) => env.DB.prepare("update recipe set deleted_at = 'x', deleted_by = 'x' where id = ?").bind(id).run()
 
+const remove = (id: string) => api(`/api/recipes/${id}`, { method: "DELETE" })
+
+const deleted = async () => (await api("/api/deleted")).json<Array<{ id: string; title: string; deletedBy: string }>>()
+
 const created = async (body: { readonly title: string; readonly text: string }) => {
   const res = await createRecipe(body)
   expect(res.status).toBe(200)
@@ -73,6 +77,36 @@ describe("api", () => {
 
   it("accepts a name of exactly 30 characters", async () => {
     expect((await setName({ name: "x".repeat(30) })).status).toBe(200)
+  })
+
+  describe("baru dihapus", () => {
+    it("moves a deleted recipe to Baru dihapus, with who deleted it", async () => {
+      await setName({ name: "Papa" })
+      const id = await created({ title: "Kolak Pisang", text: "- pisang" })
+      expect((await remove(id)).status).toBe(204)
+      expect(await (await api("/api/recipes")).json()).toEqual([])
+      expect((await api(`/api/recipes/${id}`)).status).toBe(404)
+      expect(await deleted()).toEqual([{ id, title: "Kolak Pisang", deletedBy: "Papa", deletedAt: expect.any(String) }])
+      expect((await remove(id)).status).toBe(404)
+    })
+
+    it("restores a recipe with its text", async () => {
+      const id = await created({ title: "Kolak Pisang", text: "- pisang" })
+      await remove(id)
+      expect((await api(`/api/deleted/${id}/restore`, { method: "POST" })).status).toBe(204)
+      expect(await deleted()).toEqual([])
+      expect(await (await api(`/api/recipes/${id}`)).json()).toMatchObject({ title: "Kolak Pisang", text: "- pisang" })
+      expect((await api(`/api/deleted/${id}/restore`, { method: "POST" })).status).toBe(404)
+    })
+
+    it("erases only recipes already in Baru dihapus", async () => {
+      const id = await created({ title: "Kolak Pisang", text: "" })
+      expect((await api(`/api/deleted/${id}`, { method: "DELETE" })).status).toBe(404)
+      await remove(id)
+      expect((await api(`/api/deleted/${id}`, { method: "DELETE" })).status).toBe(204)
+      expect(await deleted()).toEqual([])
+      expect((await env.DB.prepare("select count(*) as n from recipe").first())?.n).toBe(0)
+    })
   })
 
   describe("recipes", () => {
