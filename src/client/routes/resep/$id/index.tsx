@@ -1,4 +1,4 @@
-import { CaretLeftIcon, StarIcon, SunIcon, WhatsappLogoIcon } from "@phosphor-icons/react"
+import { CaretLeftIcon, CaretRightIcon, StarIcon, SunIcon, WhatsappLogoIcon } from "@phosphor-icons/react"
 import { createFileRoute, Link, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router"
 import { Effect } from "effect"
 import type { Recipe } from "../../../../shared/api.ts"
@@ -96,6 +96,7 @@ function RecipeView({ recipe, thisYear }: { readonly recipe: Recipe; readonly th
 
   const body = (
     <>
+      {recipe.photoIds.length > 0 && <OriginalPhotos recipe={recipe} />}
       {recipe.text === "" ? <p className="text-[17px] text-text-dim">Belum ada isi resep.</p> : <RecipeText text={recipe.text} />}
       <StickyBar>
         <a
@@ -134,5 +135,33 @@ function RecipeView({ recipe, thisYear }: { readonly recipe: Recipe; readonly th
         {body}
       </div>
     </main>
+  )
+}
+
+/** The "Catatan asli" row: the original photos, opened full screen (screen 3c). */
+function OriginalPhotos({ recipe }: { readonly recipe: Recipe }) {
+  return (
+    <Link
+      to="/resep/$id/foto"
+      params={{ id: recipe.id }}
+      className="flex items-center gap-3.5 rounded-xl border bg-surface p-3 pr-4 transition-colors outline-none hover:border-ink/16 focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <span aria-hidden className="relative h-14 w-16 shrink-0">
+        {recipe.photoIds.slice(0, 2).toReversed().map((photoId, i, shown) => (
+          <img
+            key={photoId}
+            src={photoUrl(photoId)}
+            alt=""
+            loading="lazy"
+            className={`absolute top-0 h-14 w-11 rounded-sm border border-ink/10 object-cover shadow-md ${i === shown.length - 1 ? "left-0 -rotate-3" : "left-4 rotate-6"}`}
+          />
+        ))}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-[17px] font-semibold text-text-primary">Catatan asli {recipe.author}</span>
+        <span className="text-[15px] text-text-muted">{recipe.photoIds.length} foto · ketuk untuk lihat</span>
+      </span>
+      <CaretRightIcon size={20} className="shrink-0 text-text-muted" />
+    </Link>
   )
 }
