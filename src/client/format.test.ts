@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { formatDay, monogram, whatsappLink } from "./format.ts"
+import { formatDay, monogram, splitMatches, whatsappLink } from "./format.ts"
 
 describe("monogram", () => {
   it.each([
@@ -28,5 +28,21 @@ describe("whatsappLink", () => {
 
   it("sends only the title when there is no text", () => {
     expect(decodeURIComponent(whatsappLink({ title: "Rendang", text: "" }).split("text=")[1] ?? "")).toBe("*Rendang*")
+  })
+})
+
+describe("splitMatches", () => {
+  it("marks every match, ignoring case", () => {
+    expect(splitMatches("…250 ml Santan, santan kental", "santan")).toEqual([
+      { text: "…250 ml ", match: false },
+      { text: "Santan", match: true },
+      { text: ", ", match: false },
+      { text: "santan", match: true },
+      { text: " kental", match: false }
+    ])
+  })
+
+  it("leaves the text whole without a search", () => {
+    expect(splitMatches("Sop Buntut", " ")).toEqual([{ text: "Sop Buntut", match: false }])
   })
 })

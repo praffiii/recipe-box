@@ -3,6 +3,7 @@ import { createFileRoute, Link, useCanGoBack, useNavigate, useRouter } from "@ta
 import { Effect } from "effect"
 import { callApi } from "../../api.ts"
 import { RecipeText } from "../../components/RecipeText.tsx"
+import { Page } from "../../components/Page.tsx"
 import { StickyBar } from "../../components/StickyBar.tsx"
 import { buttonVariants } from "../../components/ui/button.tsx"
 import { formatDay, whatsappLink } from "../../format.ts"
@@ -30,7 +31,7 @@ function RecipePage() {
   const back = () => (canGoBack ? router.history.back() : void navigate({ to: "/" }))
 
   return (
-    <div className="-mt-0.5 flex flex-col gap-7 pb-32">
+    <Page className="flex flex-col gap-7 pb-32">
       <button
         type="button"
         aria-label="Kembali"
@@ -88,6 +89,6 @@ function RecipePage() {
           </StickyBar>
         </>
       )}
-    </div>
+    </Page>
   )
 }

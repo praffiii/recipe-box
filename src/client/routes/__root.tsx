@@ -43,9 +43,9 @@ function Root() {
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-100 overflow-hidden">
         <div className="absolute -top-55 left-1/2 h-90 w-130 -translate-x-1/2 rounded-full bg-accent-glow/22 blur-[60px]" />
       </div>
-      <main inert={open} className="relative mx-auto min-h-dvh max-w-160 px-5 pt-14">
+      <div inert={open}>
         <Outlet />
-      </main>
+      </div>
       {open && (
         <NameScreen
           initialName={initialName}

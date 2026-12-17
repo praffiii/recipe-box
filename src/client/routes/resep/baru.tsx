@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react"
 import type { FormEvent } from "react"
 import { TEXT_MAX_LENGTH, TITLE_MAX_LENGTH } from "../../../shared/api.ts"
 import { callApi } from "../../api.ts"
+import { Page } from "../../components/Page.tsx"
 import { StickyBar } from "../../components/StickyBar.tsx"
 import { Button } from "../../components/ui/button.tsx"
 import { Field, FieldDescription, FieldError, FieldLabel } from "../../components/ui/field.tsx"
@@ -54,7 +55,7 @@ function NewRecipe() {
   }
 
   return (
-    <div className="flex flex-col gap-4 pb-36">
+    <Page className="flex flex-col gap-4 pb-36">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center">
         <button type="button" onClick={cancel} className="min-h-11 justify-self-start text-[17px] font-medium text-text-muted hover:text-text-primary">
           Batal
@@ -102,6 +103,6 @@ function NewRecipe() {
           {saving ? "Menyimpan…" : "Simpan"}
         </Button>
       </StickyBar>
-    </div>
+    </Page>
   )
 }
