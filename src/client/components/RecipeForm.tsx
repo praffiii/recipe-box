@@ -4,9 +4,10 @@ import { useId, useRef, useState } from "react"
 import type { FormEvent, ReactNode } from "react"
 import { TEXT_MAX_LENGTH, TITLE_MAX_LENGTH } from "../../shared/api.ts"
 import { callApi } from "../api.ts"
+import { useDesktop } from "../lib/useMediaQuery.ts"
 import { shrinkPhoto } from "../lib/shrinkPhoto.ts"
 import { Page } from "./Page.tsx"
-import { newPhotos, PhotoField } from "./PhotoField.tsx"
+import { newPhotos, PhotoField, PhotoImage } from "./PhotoField.tsx"
 import type { FormPhoto } from "./PhotoField.tsx"
 import { RecipeTextBox } from "./RecipeTextBox.tsx"
 import { StickyBar } from "./StickyBar.tsx"
@@ -46,6 +47,7 @@ export function RecipeForm({ heading, initial, recipeId, note, onDelete, onCance
   const [problem, setProblem] = useState<"no-title" | "failed" | null>(null)
   const titleRef = useRef<HTMLInputElement>(null)
   const formId = useId()
+  const desktop = useDesktop()
 
   const save = async (event: FormEvent) => {
     event.preventDefault()
@@ -88,14 +90,13 @@ export function RecipeForm({ heading, initial, recipeId, note, onDelete, onCance
     }
   }
 
-  return (
-    <Page className="flex flex-col gap-4 pb-36">
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center">
-        <button type="button" onClick={onCancel} className="min-h-11 justify-self-start text-[17px] font-medium text-text-muted hover:text-text-primary">
-          Batal
-        </button>
-        <h1 className="text-[17px] font-semibold text-text-primary">{heading}</h1>
-      </div>
+  const cancel = (
+    <button type="button" onClick={onCancel} className="min-h-11 justify-self-start text-[17px] font-medium text-text-muted hover:text-text-primary">
+      Batal
+    </button>
+  )
+  const fields = (
+    <>
       {note}
       <form id={formId} onSubmit={(event) => void save(event)} className="flex flex-col gap-6">
         <Field data-invalid={problem === "no-title" || undefined}>
@@ -142,6 +143,44 @@ export function RecipeForm({ heading, initial, recipeId, note, onDelete, onCance
           <p className="text-center text-[15px] text-text-muted">Masuk ke &ldquo;Baru dihapus&rdquo;. Masih bisa dikembalikan.</p>
         </div>
       )}
+    </>
+  )
+
+  // D4: the photos on the left to check the text against the handwriting, the form on the right, Simpan in the top bar.
+  if (desktop) {
+    return (
+      <>
+        <div className="sticky top-0 z-20 border-b bg-bg/82 backdrop-blur-[10px]">
+          <div className="mx-auto grid h-17 max-w-300 grid-cols-[1fr_auto_1fr] items-center px-10">
+            {cancel}
+            <h1 className="text-[17px] font-semibold text-text-primary">{heading}</h1>
+            <Button type="submit" form={formId} size="lg" disabled={saving} className="h-10 justify-self-end px-4 text-[15px] font-semibold">
+              <CheckIcon weight="bold" />
+              {saving ? "Menyimpan…" : "Simpan"}
+            </Button>
+          </div>
+        </div>
+        <main className="mx-auto max-w-300 px-10 pt-8 pb-20">
+          {photos.length === 0 ? (
+            <div className="mx-auto flex max-w-160 flex-col gap-4">{fields}</div>
+          ) : (
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,560px)] gap-12">
+              <PhotoPreview photos={photos} />
+              <div className="flex flex-col gap-4">{fields}</div>
+            </div>
+          )}
+        </main>
+      </>
+    )
+  }
+
+  return (
+    <Page className="flex flex-col gap-4 pb-36">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center">
+        {cancel}
+        <h1 className="text-[17px] font-semibold text-text-primary">{heading}</h1>
+      </div>
+      {fields}
       <StickyBar>
         <Button type="submit" form={formId} size="xl" disabled={saving} className="flex-1">
           <CheckIcon weight="bold" />
@@ -149,5 +188,42 @@ export function RecipeForm({ heading, initial, recipeId, note, onDelete, onCance
         </Button>
       </StickyBar>
     </Page>
+  )
+}
+
+/** The photos beside the form on a computer: one large, the others as thumbnails to switch to. */
+function PhotoPreview({ photos }: { readonly photos: ReadonlyArray<FormPhoto> }) {
+  const [chosen, setChosen] = useState(0)
+  const shown = Math.min(chosen, photos.length - 1)
+  const photo = photos[shown]
+  if (photo === undefined) return null
+  return (
+    <div className="sticky top-25 flex flex-col gap-3 self-start">
+      <p className="flex justify-between text-sm">
+        <span className="font-semibold text-text-primary">Catatan asli</span>
+        {photos.length > 1 && (
+          <span className="text-text-muted">
+            Halaman {shown + 1} dari {photos.length}
+          </span>
+        )}
+      </p>
+      <PhotoImage photo={photo} alt={`Foto ${shown + 1}`} className="max-h-[calc(100dvh-14rem)] w-full rounded-xl border bg-surface object-contain" />
+      {photos.length > 1 && (
+        <div className="flex gap-2.5">
+          {photos.map((p, i) => (
+            <button
+              key={p.kind === "saved" ? p.id : p.key}
+              type="button"
+              aria-label={`Lihat foto ${i + 1}`}
+              aria-pressed={i === shown}
+              onClick={() => setChosen(i)}
+              className="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <PhotoImage photo={p} alt="" className={`h-16 w-12 rounded-md border-2 object-cover ${i === shown ? "border-accent-glow" : "border-transparent opacity-70"}`} />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }

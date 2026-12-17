@@ -59,11 +59,7 @@ export function PhotoField({ photos, onAdd, onRemove }: Props) {
         <ul className="flex flex-wrap gap-3 pt-1.5">
           {photos.map((photo, i) => (
             <li key={photo.kind === "saved" ? photo.id : photo.key} className="relative">
-              {photo.kind === "saved" ? (
-                <img src={photoUrl(photo.id)} alt={`Foto ${i + 1}`} className="h-26 w-21 rounded-lg border object-cover" />
-              ) : (
-                <FileImage file={photo.file} alt={`Foto ${i + 1}`} className="h-26 w-21 rounded-lg border object-cover" />
-              )}
+              <PhotoImage photo={photo} alt={`Foto ${i + 1}`} className="h-26 w-21 rounded-lg border object-cover" />
               <button
                 type="button"
                 aria-label={`Hapus foto ${i + 1}`}
@@ -90,6 +86,11 @@ export function PhotoField({ photos, onAdd, onRemove }: Props) {
       )}
     </section>
   )
+}
+
+/** A form photo: a saved one from the bucket, a new one from the picked file. */
+export function PhotoImage({ photo, alt, className }: { readonly photo: FormPhoto; readonly alt: string; readonly className: string }) {
+  return photo.kind === "saved" ? <img src={photoUrl(photo.id)} alt={alt} className={className} /> : <FileImage file={photo.file} alt={alt} className={className} />
 }
 
 /** A picked file shown before upload, through an object URL freed when it goes away. */
