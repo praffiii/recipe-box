@@ -23,7 +23,7 @@ export const MeGroup = HttpApiGroup.make("me")
 export const TITLE_MAX_LENGTH = 100
 export const TEXT_MAX_LENGTH = 20_000
 
-/** What the person types when adding a recipe. Only the title is required. */
+/** What the person types when adding or editing a recipe. Only the title is required. */
 export const NewRecipe = Schema.Struct({
   title: Schema.Trim.check(Schema.isNonEmpty(), Schema.isMaxLength(TITLE_MAX_LENGTH)),
   text: Schema.Trim.check(Schema.isMaxLength(TEXT_MAX_LENGTH))
@@ -60,6 +60,10 @@ export const RecipesGroup = HttpApiGroup.make("recipes")
   .add(HttpApiEndpoint.post("create", "/api/recipes", { payload: NewRecipe, success: Schema.Struct({ id: Schema.String }) }))
   .add(
     HttpApiEndpoint.get("get", "/api/recipes/:id", { params: { id: Schema.String }, success: Recipe, error: RecipeNotFound })
+  )
+  // Anyone in the family can edit any recipe; the author stays who added it.
+  .add(
+    HttpApiEndpoint.put("update", "/api/recipes/:id", { params: { id: Schema.String }, payload: NewRecipe, error: RecipeNotFound })
   )
 
 export const Api = HttpApi.make("recipe-box").add(MeGroup).add(RecipesGroup)

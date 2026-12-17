@@ -10,6 +10,12 @@ const setName = (body: { readonly name: string; readonly email?: string }) =>
 const createRecipe = (body: { readonly title: string; readonly text: string }) =>
   api("/api/recipes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
 
+const updateRecipe = (id: string, body: { readonly title: string; readonly text: string }) =>
+  api(`/api/recipes/${id}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+
+/** Marks a recipe deleted straight in D1, as if someone had deleted it. */
+const markDeleted = (id: string) => env.DB.prepare("update recipe set deleted_at = 'x', deleted_by = 'x' where id = ?").bind(id).run()
+
 const created = async (body: { readonly title: string; readonly text: string }) => {
   const res = await createRecipe(body)
   expect(res.status).toBe(200)
@@ -117,9 +123,25 @@ describe("api", () => {
 
     it("hides deleted recipes from the list and the recipe page", async () => {
       const id = await created({ title: "Kue Bawang", text: "" })
-      await env.DB.prepare("update recipe set deleted_at = 'x', deleted_by = 'x' where id = ?").bind(id).run()
+      await markDeleted(id)
       expect(await (await api("/api/recipes")).json()).toEqual([])
       expect((await api(`/api/recipes/${id}`)).status).toBe(404)
+    })
+
+    it("lets anyone edit a recipe, keeping who added it", async () => {
+      const id = await created({ title: "Sop Buntut", text: "- buntut" })
+      await env.DB.prepare("update recipe set created_by = 'mama@example.com' where id = ?").bind(id).run()
+      const res = await updateRecipe(id, { title: " Sop Buntut Mama ", text: "- buntut sapi\n" })
+      expect(res.status).toBe(204)
+      expect(await (await api(`/api/recipes/${id}`)).json()).toMatchObject({ title: "Sop Buntut Mama", text: "- buntut sapi", author: "mama" })
+    })
+
+    it("refuses an edit without a title, and edits of missing or deleted recipes", async () => {
+      const id = await created({ title: "Kue Bawang", text: "" })
+      expect((await updateRecipe(id, { title: " ", text: "" })).status).toBe(400)
+      expect((await updateRecipe("nope", { title: "Kue", text: "" })).status).toBe(404)
+      await markDeleted(id)
+      expect((await updateRecipe(id, { title: "Kue", text: "" })).status).toBe(404)
     })
 
     it("answers 404 for a recipe that doesn't exist", async () => {

@@ -8,6 +8,7 @@ import { CurrentUser } from "../CurrentUser.ts"
 // Joined at read time, so a new name shows on old recipes too.
 const AUTHOR = "coalesce(m.name, substr(r.created_by, 1, instr(r.created_by, '@') - 1))"
 
+
 export const RecipesLive = HttpApiBuilder.group(Api, "recipes", (handlers) =>
   Effect.gen(function*() {
     const sql = yield* SqlClient.SqlClient
@@ -40,5 +41,11 @@ export const RecipesLive = HttpApiBuilder.group(Api, "recipes", (handlers) =>
           const row = rows[0]
           if (row === undefined) return yield* Effect.fail(new RecipeNotFound())
           return new Recipe(row)
+        }))
+      .handle("update", ({ params: { id }, payload: { title, text } }) =>
+        Effect.gen(function*() {
+          const rows = yield* sql<{ readonly id: string }>`update recipe set title = ${title}, text = ${text}
+            where id = ${id} and deleted_at is null returning id`.pipe(Effect.orDie)
+          if (rows.length === 0) return yield* Effect.fail(new RecipeNotFound())
         }))
   }))
