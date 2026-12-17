@@ -11,6 +11,7 @@ import { StickyBar } from "../../../components/StickyBar.tsx"
 import { buttonVariants } from "../../../components/ui/button.tsx"
 import { formatDay, whatsappLink } from "../../../format.ts"
 import { useFavorite } from "../../../lib/useFavorite.ts"
+import { useDesktop } from "../../../lib/useMediaQuery.ts"
 import { useWakeLock } from "../../../lib/useWakeLock.ts"
 
 // Screen 3, Halaman resep: the first photo on top fading into the page, or "3 · Halaman resep (tanpa foto)".
@@ -59,8 +60,9 @@ function RecipeView({ recipe, thisYear }: { readonly recipe: Recipe; readonly th
   const back = useBack()
   const { favorite, toggle } = useFavorite(recipe)
   const navigate = useNavigate()
+  const desktop = useDesktop()
   const photoId = recipe.photoIds[0]
-  const overPhoto = photoId !== undefined
+  const overPhoto = photoId !== undefined && !desktop
 
   const topButtons = (
     <div className="flex items-center justify-between">
@@ -86,7 +88,7 @@ function RecipeView({ recipe, thisYear }: { readonly recipe: Recipe; readonly th
           Layar tetap nyala
         </p>
       )}
-      <h1 className="text-[40px] leading-11 font-bold tracking-[-0.03em] break-words text-text-primary">{recipe.title}</h1>
+      <h1 className="text-[40px] leading-11 font-bold lg:text-[52px] lg:leading-14 tracking-[-0.03em] break-words text-text-primary">{recipe.title}</h1>
       <p className="flex items-center gap-2.5 text-[17px] text-text-muted">
         <span
           aria-hidden
@@ -126,7 +128,70 @@ function RecipeView({ recipe, thisYear }: { readonly recipe: Recipe; readonly th
     </>
   )
 
-  if (!overPhoto) {
+  // D2: the photo and Catatan asli on the left, the recipe on the right, kept to about 580px so lines stay readable.
+  if (desktop) {
+    const text = (
+      <div className="flex flex-col gap-6">
+        {heading}
+        <div className="flex flex-wrap gap-2.5 border-b pb-6">
+          {recipe.text !== "" && (
+            <Link to="/resep/$id/masak" params={{ id: recipe.id }} className={buttonVariants({ size: "lg", className: "h-11 px-4 text-[15px] font-semibold" })}>
+              <CookingPotIcon size={20} />
+              Mulai masak
+            </Link>
+          )}
+          <a
+            href={whatsappLink(recipe)}
+            target="_blank"
+            rel="noreferrer"
+            className="flex h-11 items-center gap-2 rounded-lg bg-whatsapp px-4 text-[15px] font-semibold text-primary-foreground transition hover:brightness-105"
+          >
+            <WhatsappLogoIcon size={20} weight="fill" />
+            Kirim ke WhatsApp
+          </a>
+          <Link
+            to="/resep/$id/ubah"
+            params={{ id: recipe.id }}
+            className="flex h-11 items-center gap-2 rounded-lg border bg-surface px-4 text-[15px] font-semibold text-text-primary transition-colors hover:bg-surface-2"
+          >
+            <PencilSimpleIcon size={18} />
+            Ubah
+          </Link>
+          <button
+            type="button"
+            aria-label="Favorit"
+            aria-pressed={favorite}
+            onClick={toggle}
+            className="flex size-11 items-center justify-center rounded-lg border bg-surface text-text-primary transition-colors hover:bg-surface-2"
+          >
+            <StarIcon size={20} weight={favorite ? "fill" : "regular"} className={favorite ? "text-star" : undefined} />
+          </button>
+        </div>
+        {recipe.text === "" ? <p className="text-[17px] text-text-dim">Belum ada isi resep.</p> : <RecipeText text={recipe.text} />}
+      </div>
+    )
+    return (
+      <main className="mx-auto max-w-300 px-10 pt-6 pb-20">
+        <Link to="/semua" className="flex min-h-11 w-fit items-center gap-1.5 text-[15px] font-medium text-text-muted hover:text-text-primary">
+          <CaretLeftIcon size={16} weight="bold" />
+          Semua resep
+        </Link>
+        {photoId === undefined ? (
+          <div className="mx-auto mt-4 max-w-145">{text}</div>
+        ) : (
+          <div className="mt-4 grid grid-cols-[minmax(0,1fr)_minmax(0,580px)] gap-16">
+            <div className="sticky top-25 flex flex-col gap-4 self-start">
+              <img src={photoUrl(photoId)} alt="" className="aspect-4/3 w-full rounded-2xl border object-cover" />
+              <OriginalPhotos recipe={recipe} />
+            </div>
+            {text}
+          </div>
+        )}
+      </main>
+    )
+  }
+
+  if (photoId === undefined) {
     return (
       <Page className="flex flex-col gap-7 pb-32">
         <div className="-mb-3">{topButtons}</div>
