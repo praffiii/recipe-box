@@ -3,6 +3,7 @@ import { HttpServerResponse } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
 import { SqlClient } from "effect/sql"
 import { Api, DeletedRecipe, PhotoNotFound, PhotoRejected, Recipe, RecipeNotFound, RecipeSummary } from "../../shared/api.ts"
+import { snippet } from "../../shared/snippet.ts"
 import { CurrentUser } from "../CurrentUser.ts"
 import { imageType, PHOTO_MAX_BYTES, Photos } from "../photos/Photos.ts"
 
@@ -57,13 +58,15 @@ export const RecipesLive = HttpApiBuilder.group(Api, "recipes", (handlers) =>
           const { email } = yield* CurrentUser
           // A plain text match; `%`, `_` and `\` in the search are literal.
           const pattern = `%${(q ?? "").trim().replaceAll(/[\\%_]/g, (c) => `\\${c}`)}%`
-          const rows = yield* sql<FavoriteRow<RecipeSummary>>`select r.id, r.title, ${author} as author, ${favorite(email)} as favorite,
-              ${firstPhoto} as photo_id
+          const rows = yield* sql<FavoriteRow<Omit<RecipeSummary, "snippet">> & { readonly text: string }>`select r.id, r.title,
+              r.text, ${author} as author, ${favorite(email)} as favorite, ${firstPhoto} as photo_id
             from recipe r left join member m on m.email = r.created_by
             where r.deleted_at is null
               and (r.title like ${pattern} escape '\\' or r.text like ${pattern} escape '\\')
             order by r.created_at desc`
-          return rows.map((row) => new RecipeSummary({ ...row, favorite: row.favorite === 1 }))
+          return rows.map(({ text, ...row }) =>
+            new RecipeSummary({ ...row, favorite: row.favorite === 1, snippet: q === undefined ? null : (snippet(text, q) ?? null) })
+          )
         }).pipe(Effect.orDie))
       .handle("create", ({ payload: { title, text } }) =>
         Effect.gen(function*() {

@@ -33,13 +33,15 @@ export const NewRecipe = Schema.Struct({
  * A tile in the recipe grid. `author` is the name the family sees, or the email part before @.
  * `favorite` is the signed-in person's own star: favorites are per person.
  * `photoId` is the first photo, shown on the tile; without one the tile shows a monogram.
+ * `snippet` is the recipe text around a search match (screen 8), null without a search or a text match.
  */
 export class RecipeSummary extends Schema.Class<RecipeSummary>("RecipeSummary")({
   id: Schema.String,
   title: Schema.String,
   author: Schema.String,
   favorite: Schema.Boolean,
-  photoId: Schema.NullOr(Schema.String)
+  photoId: Schema.NullOr(Schema.String),
+  snippet: Schema.NullOr(Schema.String)
 }) {}
 
 /**

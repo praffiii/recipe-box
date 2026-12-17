@@ -288,8 +288,8 @@ describe("api", () => {
 
       const list = await (await api("/api/recipes")).json()
       expect(list).toEqual([
-        { id: expect.any(String), title: "Gado-gado", author: "Mama", favorite: false, photoId: null },
-        { id: expect.any(String), title: "Sop Buntut", author: "Mama", favorite: false, photoId: null }
+        { id: expect.any(String), title: "Gado-gado", author: "Mama", favorite: false, photoId: null, snippet: null },
+        { id: expect.any(String), title: "Sop Buntut", author: "Mama", favorite: false, photoId: null, snippet: null }
       ])
     })
 
@@ -301,13 +301,14 @@ describe("api", () => {
       expect(await titles("sapi")).toEqual(["Rendang Nenek", "Sop Buntut"])
       expect(await titles("  WORTEL ")).toEqual(["Sop Buntut"])
       expect(await titles("")).toHaveLength(3)
+      expect(await (await api("/api/recipes?q=wortel")).json()).toMatchObject([{ title: "Sop Buntut", snippet: "buntut SAPI, wortel" }])
     })
 
     it("treats % and _ in a search as plain characters", async () => {
       await created({ title: "Kue 100%", text: "" })
       await created({ title: "Kue biasa", text: "" })
       const res = await api(`/api/recipes?q=${encodeURIComponent("100%")}`)
-      expect(await res.json()).toEqual([{ id: expect.any(String), title: "Kue 100%", author: "dev", favorite: false, photoId: null }])
+      expect(await res.json()).toEqual([{ id: expect.any(String), title: "Kue 100%", author: "dev", favorite: false, photoId: null, snippet: null }])
       expect(await (await api("/api/recipes?q=_")).json()).toEqual([])
     })
 
