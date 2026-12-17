@@ -20,6 +20,11 @@ const remove = (id: string) => api(`/api/recipes/${id}`, { method: "DELETE" })
 
 const deleted = async () => (await api("/api/deleted")).json<Array<{ id: string; title: string; deletedBy: string }>>()
 
+const star = (id: string, favorite: boolean) =>
+  api(`/api/recipes/${id}/favorite`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ favorite }) })
+
+const favorites = async () => (await (await api("/api/recipes")).json<Array<{ title: string; favorite: boolean }>>()).filter((r) => r.favorite).map((r) => r.title)
+
 const created = async (body: { readonly title: string; readonly text: string }) => {
   const res = await createRecipe(body)
   expect(res.status).toBe(200)
@@ -109,6 +114,31 @@ describe("api", () => {
     })
   })
 
+  describe("favorites", () => {
+    it("stars and unstars a recipe for the signed-in person only", async () => {
+      const id = await created({ title: "Rendang Nenek", text: "" })
+      await created({ title: "Sop Buntut", text: "" })
+      // Someone else's star doesn't show as ours.
+      await env.DB.prepare("insert into recipe_favorite (recipe_id, email) values (?, 'mama@example.com')").bind(id).run()
+      expect(await favorites()).toEqual([])
+
+      expect((await star(id, true)).status).toBe(204)
+      expect((await star(id, true)).status).toBe(204)
+      expect(await favorites()).toEqual(["Rendang Nenek"])
+      expect(await (await api(`/api/recipes/${id}`)).json()).toMatchObject({ favorite: true })
+
+      expect((await star(id, false)).status).toBe(204)
+      expect(await favorites()).toEqual([])
+    })
+
+    it("can't star a missing or deleted recipe", async () => {
+      const id = await created({ title: "Kue Bawang", text: "" })
+      await markDeleted(id)
+      expect((await star(id, true)).status).toBe(404)
+      expect((await star("nope", true)).status).toBe(404)
+    })
+  })
+
   describe("recipes", () => {
     it("saves a recipe with only a title", async () => {
       const id = await created({ title: "  Rendang Nenek ", text: "" })
@@ -132,8 +162,8 @@ describe("api", () => {
 
       const list = await (await api("/api/recipes")).json()
       expect(list).toEqual([
-        { id: expect.any(String), title: "Gado-gado", author: "Mama" },
-        { id: expect.any(String), title: "Sop Buntut", author: "Mama" }
+        { id: expect.any(String), title: "Gado-gado", author: "Mama", favorite: false },
+        { id: expect.any(String), title: "Sop Buntut", author: "Mama", favorite: false }
       ])
     })
 
@@ -151,7 +181,7 @@ describe("api", () => {
       await created({ title: "Kue 100%", text: "" })
       await created({ title: "Kue biasa", text: "" })
       const res = await api(`/api/recipes?q=${encodeURIComponent("100%")}`)
-      expect(await res.json()).toEqual([{ id: expect.any(String), title: "Kue 100%", author: "dev" }])
+      expect(await res.json()).toEqual([{ id: expect.any(String), title: "Kue 100%", author: "dev", favorite: false }])
       expect(await (await api("/api/recipes?q=_")).json()).toEqual([])
     })
 

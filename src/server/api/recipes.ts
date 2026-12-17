@@ -9,24 +9,29 @@ import { CurrentUser } from "../CurrentUser.ts"
 const nameOf = (email: string) => `coalesce(m.name, substr(${email}, 1, instr(${email}, '@') - 1))`
 const AUTHOR = nameOf("r.created_by")
 
+/** A row whose `favorite` comes from SQLite's `exists (...)`: 0 or 1, as SQLite has no booleans. */
+type FavoriteRow<A extends { readonly favorite: boolean }> = Omit<A, "favorite"> & { readonly favorite: 0 | 1 }
+
 
 export const RecipesLive = HttpApiBuilder.group(Api, "recipes", (handlers) =>
   Effect.gen(function*() {
     const sql = yield* SqlClient.SqlClient
     const author = sql.literal(AUTHOR)
+    // Whether the signed-in person starred recipe `r`.
+    const favorite = (email: string) => sql`exists (select 1 from recipe_favorite f where f.recipe_id = r.id and f.email = ${email})`
     return handlers
-      .handle("list", ({ query: { q } }) => {
-        // A plain text match; `%`, `_` and `\` in the search are literal.
-        const pattern = `%${(q ?? "").trim().replaceAll(/[\\%_]/g, (c) => `\\${c}`)}%`
-        return sql<RecipeSummary>`select r.id, r.title, ${author} as author
-          from recipe r left join member m on m.email = r.created_by
-          where r.deleted_at is null
-            and (r.title like ${pattern} escape '\\' or r.text like ${pattern} escape '\\')
-          order by r.created_at desc`.pipe(
-          Effect.map((rows) => rows.map((row) => new RecipeSummary(row))),
-          Effect.orDie
-        )
-      })
+      .handle("list", ({ query: { q } }) =>
+        Effect.gen(function*() {
+          const { email } = yield* CurrentUser
+          // A plain text match; `%`, `_` and `\` in the search are literal.
+          const pattern = `%${(q ?? "").trim().replaceAll(/[\\%_]/g, (c) => `\\${c}`)}%`
+          const rows = yield* sql<FavoriteRow<RecipeSummary>>`select r.id, r.title, ${author} as author, ${favorite(email)} as favorite
+            from recipe r left join member m on m.email = r.created_by
+            where r.deleted_at is null
+              and (r.title like ${pattern} escape '\\' or r.text like ${pattern} escape '\\')
+            order by r.created_at desc`
+          return rows.map((row) => new RecipeSummary({ ...row, favorite: row.favorite === 1 }))
+        }).pipe(Effect.orDie))
       .handle("create", ({ payload: { title, text } }) =>
         Effect.gen(function*() {
           const { email } = yield* CurrentUser
@@ -36,13 +41,24 @@ export const RecipesLive = HttpApiBuilder.group(Api, "recipes", (handlers) =>
         }).pipe(Effect.orDie))
       .handle("get", ({ params: { id } }) =>
         Effect.gen(function*() {
-          const rows = yield* sql<Recipe>`select r.id, r.title, r.text, r.created_at, ${author} as author
+          const { email } = yield* CurrentUser
+          const rows = yield* sql<FavoriteRow<Recipe>>`select r.id, r.title, r.text, r.created_at, ${author} as author,
+              ${favorite(email)} as favorite
             from recipe r left join member m on m.email = r.created_by
             where r.id = ${id} and r.deleted_at is null`.pipe(Effect.orDie)
           const row = rows[0]
           if (row === undefined) return yield* Effect.fail(new RecipeNotFound())
-          return new Recipe(row)
+          return new Recipe({ ...row, favorite: row.favorite === 1 })
         }))
+      .handle("setFavorite", ({ params: { id }, payload }) =>
+        Effect.gen(function*() {
+          const { email } = yield* CurrentUser
+          const found = yield* sql`select 1 from recipe where id = ${id} and deleted_at is null`
+          if (found.length === 0) return yield* Effect.fail(new RecipeNotFound())
+          yield* payload.favorite
+            ? sql`insert into recipe_favorite (recipe_id, email) values (${id}, ${email}) on conflict do nothing`
+            : sql`delete from recipe_favorite where recipe_id = ${id} and email = ${email}`
+        }).pipe(Effect.catchTag("SqlError", Effect.die)))
       .handle("update", ({ params: { id }, payload: { title, text } }) =>
         Effect.gen(function*() {
           const rows = yield* sql<{ readonly id: string }>`update recipe set title = ${title}, text = ${text}

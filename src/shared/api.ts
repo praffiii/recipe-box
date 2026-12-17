@@ -29,11 +29,15 @@ export const NewRecipe = Schema.Struct({
   text: Schema.Trim.check(Schema.isMaxLength(TEXT_MAX_LENGTH))
 })
 
-/** A tile in the recipe grid. `author` is the name the family sees, or the email part before @. */
+/**
+ * A tile in the recipe grid. `author` is the name the family sees, or the email part before @.
+ * `favorite` is the signed-in person's own star: favorites are per person.
+ */
 export class RecipeSummary extends Schema.Class<RecipeSummary>("RecipeSummary")({
   id: Schema.String,
   title: Schema.String,
-  author: Schema.String
+  author: Schema.String,
+  favorite: Schema.Boolean
 }) {}
 
 /** The recipe page. `text` is in the recipe text format (docs/specs, "Recipe text format"). */
@@ -42,7 +46,8 @@ export class Recipe extends Schema.Class<Recipe>("Recipe")({
   title: Schema.String,
   text: Schema.String,
   author: Schema.String,
-  createdAt: Schema.String
+  createdAt: Schema.String,
+  favorite: Schema.Boolean
 }) {}
 
 /** No recipe with this id, or it was deleted. */
@@ -60,6 +65,14 @@ export const RecipesGroup = HttpApiGroup.make("recipes")
   .add(HttpApiEndpoint.post("create", "/api/recipes", { payload: NewRecipe, success: Schema.Struct({ id: Schema.String }) }))
   .add(
     HttpApiEndpoint.get("get", "/api/recipes/:id", { params: { id: Schema.String }, success: Recipe, error: RecipeNotFound })
+  )
+  // Stars or unstars the recipe for the signed-in person only.
+  .add(
+    HttpApiEndpoint.put("setFavorite", "/api/recipes/:id/favorite", {
+      params: { id: Schema.String },
+      payload: Schema.Struct({ favorite: Schema.Boolean }),
+      error: RecipeNotFound
+    })
   )
   // Moves the recipe to "Baru dihapus" (soft delete); it stays restorable there.
   .add(HttpApiEndpoint.delete("remove", "/api/recipes/:id", { params: { id: Schema.String }, error: RecipeNotFound }))
