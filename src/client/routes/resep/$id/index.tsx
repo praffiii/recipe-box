@@ -1,4 +1,4 @@
-import { CaretLeftIcon, CaretRightIcon, PencilSimpleIcon, StarIcon, SunIcon, WhatsappLogoIcon } from "@phosphor-icons/react"
+import { CaretLeftIcon, CaretRightIcon, CookingPotIcon, PencilSimpleIcon, StarIcon, SunIcon, WhatsappLogoIcon } from "@phosphor-icons/react"
 import { createFileRoute, Link, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router"
 import { Effect } from "effect"
 import type { Recipe } from "../../../../shared/api.ts"
@@ -105,14 +105,21 @@ function RecipeView({ recipe, thisYear }: { readonly recipe: Recipe; readonly th
       {recipe.photoIds.length > 0 && <OriginalPhotos recipe={recipe} />}
       {recipe.text === "" ? <p className="text-[17px] text-text-dim">Belum ada isi resep.</p> : <RecipeText text={recipe.text} />}
       <StickyBar>
+        {recipe.text !== "" && (
+          <Link to="/resep/$id/masak" params={{ id: recipe.id }} className={buttonVariants({ size: "xl", className: "flex-1" })}>
+            <CookingPotIcon size={24} />
+            Mulai masak
+          </Link>
+        )}
         <a
           href={whatsappLink(recipe)}
           target="_blank"
           rel="noreferrer"
-          className="flex h-14.5 flex-1 items-center justify-center gap-2.5 rounded-lg bg-whatsapp text-[19px] font-bold text-primary-foreground transition hover:brightness-105"
+          aria-label={recipe.text === "" ? undefined : "Kirim ke WhatsApp"}
+          className="flex h-14.5 items-center justify-center gap-2.5 rounded-lg bg-whatsapp text-[19px] font-bold text-primary-foreground transition not-first:w-14.5 first:flex-1 hover:brightness-105"
         >
           <WhatsappLogoIcon size={26} weight="fill" />
-          Kirim ke WhatsApp
+          {recipe.text === "" && "Kirim ke WhatsApp"}
         </a>
       </StickyBar>
     </>
