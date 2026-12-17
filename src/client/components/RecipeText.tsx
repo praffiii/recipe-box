@@ -21,7 +21,8 @@ export function RecipeText({ text }: { readonly text: string }) {
   )
 }
 
-function Inline({ text }: { readonly text: string }) {
+/** A line's text with `*bold*` shown bold and `[?word]` markers dropped. */
+export function Inline({ text }: { readonly text: string }) {
   return parseInline(text).map((span, i) =>
     span.bold ? (
       <strong key={i} className="font-bold text-text-primary">
