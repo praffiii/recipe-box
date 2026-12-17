@@ -13,8 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as CariRouteImport } from './routes/cari'
 import { Route as FavoritRouteImport } from './routes/favorit'
 import { Route as SemuaRouteImport } from './routes/semua'
-import { Route as ResepIdRouteImport } from './routes/resep/$id'
 import { Route as ResepBaruRouteImport } from './routes/resep/baru'
+import { Route as ResepIdIndexRouteImport } from './routes/resep/$id/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -36,14 +36,14 @@ const SemuaRoute = SemuaRouteImport.update({
   path: '/semua',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ResepIdRoute = ResepIdRouteImport.update({
-  id: '/resep/$id',
-  path: '/resep/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ResepBaruRoute = ResepBaruRouteImport.update({
   id: '/resep/baru',
   path: '/resep/baru',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResepIdIndexRoute = ResepIdIndexRouteImport.update({
+  id: '/resep/$id/',
+  path: '/resep/$id/',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -52,16 +52,16 @@ export interface FileRoutesByFullPath {
   '/cari': typeof CariRoute
   '/favorit': typeof FavoritRoute
   '/semua': typeof SemuaRoute
-  '/resep/$id': typeof ResepIdRoute
   '/resep/baru': typeof ResepBaruRoute
+  '/resep/$id/': typeof ResepIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/cari': typeof CariRoute
   '/favorit': typeof FavoritRoute
   '/semua': typeof SemuaRoute
-  '/resep/$id': typeof ResepIdRoute
   '/resep/baru': typeof ResepBaruRoute
+  '/resep/$id': typeof ResepIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -69,23 +69,23 @@ export interface FileRoutesById {
   '/cari': typeof CariRoute
   '/favorit': typeof FavoritRoute
   '/semua': typeof SemuaRoute
-  '/resep/$id': typeof ResepIdRoute
   '/resep/baru': typeof ResepBaruRoute
+  '/resep/$id/': typeof ResepIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/cari' | '/favorit' | '/semua' | '/resep/$id' | '/resep/baru'
+    '/' | '/cari' | '/favorit' | '/semua' | '/resep/baru' | '/resep/$id/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/cari' | '/favorit' | '/semua' | '/resep/$id' | '/resep/baru'
+  to: '/' | '/cari' | '/favorit' | '/semua' | '/resep/baru' | '/resep/$id'
   id:
     | '__root__'
     | '/'
     | '/cari'
     | '/favorit'
     | '/semua'
-    | '/resep/$id'
     | '/resep/baru'
+    | '/resep/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -93,8 +93,8 @@ export interface RootRouteChildren {
   CariRoute: typeof CariRoute
   FavoritRoute: typeof FavoritRoute
   SemuaRoute: typeof SemuaRoute
-  ResepIdRoute: typeof ResepIdRoute
   ResepBaruRoute: typeof ResepBaruRoute
+  ResepIdIndexRoute: typeof ResepIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -127,18 +127,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SemuaRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/resep/$id': {
-      id: '/resep/$id'
-      path: '/resep/$id'
-      fullPath: '/resep/$id'
-      preLoaderRoute: typeof ResepIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/resep/baru': {
       id: '/resep/baru'
       path: '/resep/baru'
       fullPath: '/resep/baru'
       preLoaderRoute: typeof ResepBaruRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/resep/$id/': {
+      id: '/resep/$id/'
+      path: '/resep/$id'
+      fullPath: '/resep/$id/'
+      preLoaderRoute: typeof ResepIdIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -149,8 +149,8 @@ const rootRouteChildren: RootRouteChildren = {
   CariRoute: CariRoute,
   FavoritRoute: FavoritRoute,
   SemuaRoute: SemuaRoute,
-  ResepIdRoute: ResepIdRoute,
   ResepBaruRoute: ResepBaruRoute,
+  ResepIdIndexRoute: ResepIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,0 +1,138 @@
+import { CaretLeftIcon, StarIcon, SunIcon, WhatsappLogoIcon } from "@phosphor-icons/react"
+import { createFileRoute, Link, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router"
+import { Effect } from "effect"
+import type { Recipe } from "../../../../shared/api.ts"
+import { photoUrl } from "../../../../shared/api.ts"
+import { callApi } from "../../../api.ts"
+import { Page } from "../../../components/Page.tsx"
+import { RecipeText } from "../../../components/RecipeText.tsx"
+import { RoundButton } from "../../../components/RoundButton.tsx"
+import { StickyBar } from "../../../components/StickyBar.tsx"
+import { buttonVariants } from "../../../components/ui/button.tsx"
+import { formatDay, whatsappLink } from "../../../format.ts"
+import { useFavorite } from "../../../lib/useFavorite.ts"
+import { useWakeLock } from "../../../lib/useWakeLock.ts"
+
+// Screen 3, Halaman resep: the first photo on top fading into the page, or "3 · Halaman resep (tanpa foto)".
+export const Route = createFileRoute("/resep/$id/")({
+  loader: async ({ params: { id } }) => ({
+    recipe: await callApi((client) =>
+      client.recipes.get({ params: { id } }).pipe(Effect.catchTag("RecipeNotFound", () => Effect.succeed(null)))
+    ),
+    // Read once per load, not on every render.
+    thisYear: new Date().getFullYear()
+  }),
+  component: RecipePage
+})
+
+const useBack = () => {
+  const router = useRouter()
+  const navigate = useNavigate()
+  const canGoBack = useCanGoBack()
+  return () => (canGoBack ? router.history.back() : void navigate({ to: "/" }))
+}
+
+function RecipePage() {
+  const { recipe, thisYear } = Route.useLoaderData()
+  const back = useBack()
+
+  if (recipe === null) {
+    return (
+      <Page className="flex flex-col gap-4 pb-32">
+        <RoundButton overPhoto={false} aria-label="Kembali" onClick={back}>
+          <CaretLeftIcon size={22} weight="bold" />
+        </RoundButton>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight text-text-primary">Resep tidak ditemukan</h1>
+        <p className="text-[17px] text-text-muted">Mungkin sudah dihapus.</p>
+        <Link to="/" className={buttonVariants({ size: "xl", className: "mt-4" })}>
+          Ke beranda
+        </Link>
+      </Page>
+    )
+  }
+  return <RecipeView recipe={recipe} thisYear={thisYear} />
+}
+
+function RecipeView({ recipe, thisYear }: { readonly recipe: Recipe; readonly thisYear: number }) {
+  const screenOn = useWakeLock()
+  const back = useBack()
+  const { favorite, toggle } = useFavorite(recipe)
+  const photoId = recipe.photoIds[0]
+  const overPhoto = photoId !== undefined
+
+  const topButtons = (
+    <div className="flex items-center justify-between">
+      <RoundButton overPhoto={overPhoto} aria-label="Kembali" onClick={back}>
+        <CaretLeftIcon size={22} weight="bold" />
+      </RoundButton>
+      <RoundButton overPhoto={overPhoto} aria-label="Favorit" aria-pressed={favorite} onClick={toggle}>
+        <StarIcon size={22} weight={favorite ? "fill" : "regular"} className={favorite ? "text-star" : undefined} />
+      </RoundButton>
+    </div>
+  )
+
+  const heading = (
+    <header className="flex flex-col gap-3">
+      {screenOn && (
+        <p className="flex w-fit items-center gap-1.5 rounded-md border border-ink/10 bg-ink/6 py-1 pr-2.5 pl-2 text-sm font-medium text-text-muted backdrop-blur-sm">
+          <SunIcon size={16} />
+          Layar tetap nyala
+        </p>
+      )}
+      <h1 className="text-[40px] leading-11 font-bold tracking-[-0.03em] break-words text-text-primary">{recipe.title}</h1>
+      <p className="flex items-center gap-2.5 text-[17px] text-text-muted">
+        <span
+          aria-hidden
+          className="flex size-7.5 shrink-0 items-center justify-center rounded-full bg-linear-to-b from-button-from to-button-to text-sm font-bold text-primary-foreground"
+        >
+          {recipe.author[0]?.toUpperCase()}
+        </span>
+        <span>
+          Ditulis <span className="font-semibold text-text-primary">{recipe.author}</span> · {formatDay(recipe.createdAt, thisYear)}
+        </span>
+      </p>
+    </header>
+  )
+
+  const body = (
+    <>
+      {recipe.text === "" ? <p className="text-[17px] text-text-dim">Belum ada isi resep.</p> : <RecipeText text={recipe.text} />}
+      <StickyBar>
+        <a
+          href={whatsappLink(recipe)}
+          target="_blank"
+          rel="noreferrer"
+          className="flex h-14.5 flex-1 items-center justify-center gap-2.5 rounded-lg bg-whatsapp text-[19px] font-bold text-primary-foreground transition hover:brightness-105"
+        >
+          <WhatsappLogoIcon size={26} weight="fill" />
+          Kirim ke WhatsApp
+        </a>
+      </StickyBar>
+    </>
+  )
+
+  if (!overPhoto) {
+    return (
+      <Page className="flex flex-col gap-7 pb-32">
+        <div className="-mb-3">{topButtons}</div>
+        {heading}
+        {body}
+      </Page>
+    )
+  }
+
+  return (
+    <main className="relative mx-auto min-h-dvh max-w-160 pb-32">
+      <div className="relative">
+        <img src={photoUrl(photoId)} alt="" className="h-105 w-full object-cover" />
+        {/* The photo fades into the page: black in dark mode, the light background in light mode. */}
+        <div aria-hidden className="absolute inset-0 bg-linear-to-b from-bg/0 from-45% via-bg/70 via-75% to-bg" />
+        <div className="absolute inset-x-5 top-[calc(env(safe-area-inset-top)+0.875rem)]">{topButtons}</div>
+      </div>
+      <div className="relative -mt-36 flex flex-col gap-7 px-5">
+        {heading}
+        {body}
+      </div>
+    </main>
+  )
+}
