@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { formatDay, monogram, splitMatches, whatsappLink } from "./format.ts"
+import { formatDay, monogram, splitMatches, timeAgo, whatsappLink } from "./format.ts"
 
 describe("monogram", () => {
   it.each([
@@ -44,5 +44,18 @@ describe("splitMatches", () => {
 
   it("leaves the text whole without a search", () => {
     expect(splitMatches("Sop Buntut", " ")).toEqual([{ text: "Sop Buntut", match: false }])
+  })
+})
+
+describe("timeAgo", () => {
+  const now = Date.parse("2026-12-17T12:00:00Z")
+  it.each([
+    ["2026-12-17T11:59:40Z", "baru saja"],
+    ["2026-12-17T11:55:00Z", "5 menit lalu"],
+    ["2026-12-17T09:00:00Z", "3 jam lalu"],
+    ["2026-12-16T10:00:00Z", "kemarin"],
+    ["2026-12-15T11:00:00Z", "2 hari lalu"]
+  ])("%s is %s", (iso, text) => {
+    expect(timeAgo(iso, now)).toBe(text)
   })
 })

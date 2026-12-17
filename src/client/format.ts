@@ -36,3 +36,14 @@ export const splitMatches = (text: string, query: string): ReadonlyArray<{ reado
   if (from < text.length) pieces.push({ text: text.slice(from), match: false })
   return pieces
 }
+
+/** How long ago, the way Baru dihapus says it: "baru saja", "5 menit lalu", "3 jam lalu", "kemarin", "2 hari lalu". */
+export const timeAgo = (iso: string, now: number): string => {
+  const minutes = Math.floor((now - Date.parse(iso)) / 60_000)
+  if (minutes < 1) return "baru saja"
+  if (minutes < 60) return `${minutes} menit lalu`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} jam lalu`
+  const days = Math.floor(hours / 24)
+  return days === 1 ? "kemarin" : `${days} hari lalu`
+}

@@ -1,4 +1,4 @@
-import { MagnifyingGlassIcon } from "@phosphor-icons/react"
+import { MagnifyingGlassIcon, TrashIcon } from "@phosphor-icons/react"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { callApi } from "../api.ts"
 import { BottomNav } from "../components/BottomNav.tsx"
@@ -44,6 +44,12 @@ function AllRecipes() {
           </ul>
         </>
       )}
+      {/* Rarely needed, so it lives at the end of the list, not in the main navigation. It shows even
+          with no recipes left, so the last deleted one can still be brought back. */}
+      <Link to="/baru-dihapus" className="mt-6 flex min-h-11 items-center gap-2 self-start text-[15px] font-medium text-text-muted hover:text-text-primary">
+        <TrashIcon size={18} />
+        Baru dihapus
+      </Link>
       <BottomNav active="beranda" />
     </Page>
   )
