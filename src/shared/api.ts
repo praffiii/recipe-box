@@ -1,6 +1,6 @@
 // The API contract, shared by the Worker (HttpApiBuilder) and the browser (HttpApiClient).
 import { Schema } from "effect"
-import { HttpApi, HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
+import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
 
 /** The longest name the family sees; `member.name` has the same check. */
 export const NAME_MAX_LENGTH = 30
@@ -32,23 +32,37 @@ export const NewRecipe = Schema.Struct({
 /**
  * A tile in the recipe grid. `author` is the name the family sees, or the email part before @.
  * `favorite` is the signed-in person's own star: favorites are per person.
+ * `photoId` is the first photo, shown on the tile; without one the tile shows a monogram.
  */
 export class RecipeSummary extends Schema.Class<RecipeSummary>("RecipeSummary")({
   id: Schema.String,
   title: Schema.String,
   author: Schema.String,
-  favorite: Schema.Boolean
+  favorite: Schema.Boolean,
+  photoId: Schema.NullOr(Schema.String)
 }) {}
 
-/** The recipe page. `text` is in the recipe text format (docs/specs, "Recipe text format"). */
+/**
+ * The recipe page. `text` is in the recipe text format (docs/specs, "Recipe text format").
+ * `photoIds` are in the order they were added; each is served at `photoUrl(id)`.
+ */
 export class Recipe extends Schema.Class<Recipe>("Recipe")({
   id: Schema.String,
   title: Schema.String,
   text: Schema.String,
   author: Schema.String,
   createdAt: Schema.String,
-  favorite: Schema.Boolean
+  favorite: Schema.Boolean,
+  photoIds: Schema.Array(Schema.String)
 }) {}
+
+/** Where the browser loads a photo from: only through the API, behind the family sign-in. */
+export const photoUrl = (id: string) => `/api/photos/${id}`
+
+/** The file isn't a JPEG, PNG or WebP photo, or is too big. */
+export class PhotoRejected extends Schema.TaggedError<PhotoRejected>()("PhotoRejected", {}, { httpApiStatus: 400 }) {}
+
+export class PhotoNotFound extends Schema.TaggedError<PhotoNotFound>()("PhotoNotFound", {}, { httpApiStatus: 404 }) {}
 
 /** No recipe with this id, or it was deleted. */
 export class RecipeNotFound extends Schema.TaggedError<RecipeNotFound>()("RecipeNotFound", {}, { httpApiStatus: 404 }) {}
@@ -65,6 +79,25 @@ export const RecipesGroup = HttpApiGroup.make("recipes")
   .add(HttpApiEndpoint.post("create", "/api/recipes", { payload: NewRecipe, success: Schema.Struct({ id: Schema.String }) }))
   .add(
     HttpApiEndpoint.get("get", "/api/recipes/:id", { params: { id: Schema.String }, success: Recipe, error: RecipeNotFound })
+  )
+  // Adds one photo after the recipe's others. The body is the image file itself.
+  .add(
+    HttpApiEndpoint.post("addPhoto", "/api/recipes/:id/photos", {
+      params: { id: Schema.String },
+      payload: Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array({ contentType: "image/jpeg" })),
+      success: Schema.Struct({ id: Schema.String }),
+      error: [RecipeNotFound, PhotoRejected]
+    })
+  )
+  // Erases one photo of a recipe being edited, right away.
+  .add(HttpApiEndpoint.delete("removePhoto", "/api/photos/:id", { params: { id: Schema.String }, error: PhotoNotFound }))
+  // The image bytes, for <img src={photoUrl(id)}>. Photos of recipes in "Baru dihapus" stay viewable there.
+  .add(
+    HttpApiEndpoint.get("photo", "/api/photos/:id", {
+      params: { id: Schema.String },
+      success: Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array()),
+      error: PhotoNotFound
+    })
   )
   // Stars or unstars the recipe for the signed-in person only.
   .add(
@@ -85,6 +118,7 @@ export const RecipesGroup = HttpApiGroup.make("recipes")
 export class DeletedRecipe extends Schema.Class<DeletedRecipe>("DeletedRecipe")({
   id: Schema.String,
   title: Schema.String,
+  photoId: Schema.NullOr(Schema.String),
   deletedBy: Schema.String,
   deletedAt: Schema.String
 }) {}
@@ -94,7 +128,7 @@ export const DeletedGroup = HttpApiGroup.make("deleted")
   // Most recently deleted first.
   .add(HttpApiEndpoint.get("list", "/api/deleted", { success: Schema.Array(DeletedRecipe) }))
   .add(HttpApiEndpoint.post("restore", "/api/deleted/:id/restore", { params: { id: Schema.String }, error: RecipeNotFound }))
-  // Erases the recipe for good. Only a recipe already in "Baru dihapus" can be erased.
+  // Erases the recipe and its photo files for good. Only a recipe already in "Baru dihapus" can be erased.
   .add(HttpApiEndpoint.delete("purge", "/api/deleted/:id", { params: { id: Schema.String }, error: RecipeNotFound }))
 
 export const Api = HttpApi.make("recipe-box").add(MeGroup).add(RecipesGroup).add(DeletedGroup)

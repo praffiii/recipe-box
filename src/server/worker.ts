@@ -8,6 +8,7 @@ import { MeLive } from "./api/me.ts"
 import { DeletedLive, RecipesLive } from "./api/recipes.ts"
 import { CurrentUser } from "./CurrentUser.ts"
 import { D1Live } from "./db/Db.ts"
+import { Photos } from "./photos/Photos.ts"
 
 // Unknown API routes answer JSON like every other API response.
 const NotFoundLive = HttpRouter.add(
@@ -18,7 +19,7 @@ const NotFoundLive = HttpRouter.add(
 
 const AppLive = Layer.mergeAll(HttpApiBuilder.layer(Api), NotFoundLive).pipe(
   Layer.provide([MeLive, RecipesLive, DeletedLive]),
-  Layer.provide(D1Live(env.DB)),
+  Layer.provide([D1Live(env.DB), Photos.layer(env.PHOTOS)]),
   Layer.provide(HttpServer.layerServices)
 )
 

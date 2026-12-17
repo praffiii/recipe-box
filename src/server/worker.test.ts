@@ -25,6 +25,17 @@ const star = (id: string, favorite: boolean) =>
 
 const favorites = async () => (await (await api("/api/recipes")).json<Array<{ title: string; favorite: boolean }>>()).filter((r) => r.favorite).map((r) => r.title)
 
+/** The start of a JPEG file: enough for the type check. */
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])
+
+const addPhoto = (recipeId: string, bytes: Uint8Array) =>
+  api(`/api/recipes/${recipeId}/photos`, { method: "POST", headers: { "content-type": "image/jpeg" }, body: bytes })
+
+const photoIds = async (recipeId: string) => (await (await api(`/api/recipes/${recipeId}`)).json<{ photoIds: Array<string> }>()).photoIds
+
+/** The photo files stored for one recipe. */
+const r2Keys = async (recipeId: string) => (await env.PHOTOS.list({ prefix: `recipes/${recipeId}/` })).objects.map((object) => object.key)
+
 const created = async (body: { readonly title: string; readonly text: string }) => {
   const res = await createRecipe(body)
   expect(res.status).toBe(200)
@@ -91,7 +102,7 @@ describe("api", () => {
       expect((await remove(id)).status).toBe(204)
       expect(await (await api("/api/recipes")).json()).toEqual([])
       expect((await api(`/api/recipes/${id}`)).status).toBe(404)
-      expect(await deleted()).toEqual([{ id, title: "Kolak Pisang", deletedBy: "Papa", deletedAt: expect.any(String) }])
+      expect(await deleted()).toEqual([{ id, title: "Kolak Pisang", photoId: null, deletedBy: "Papa", deletedAt: expect.any(String) }])
       expect((await remove(id)).status).toBe(404)
     })
 
@@ -104,6 +115,22 @@ describe("api", () => {
       expect((await api(`/api/deleted/${id}/restore`, { method: "POST" })).status).toBe(404)
     })
 
+    it("keeps the photos of a deleted recipe until it is erased, then removes the files", async () => {
+      const id = await created({ title: "Nasi Goreng", text: "" })
+      const { id: photoId } = await (await addPhoto(id, JPEG)).json<{ id: string }>()
+      await remove(id)
+      expect(await deleted()).toMatchObject([{ id, photoId }])
+      expect((await api(`/api/photos/${photoId}`)).status).toBe(200)
+      expect((await api(`/api/deleted/${id}/restore`, { method: "POST" })).status).toBe(204)
+      expect(await photoIds(id)).toEqual([photoId])
+
+      await remove(id)
+      expect(await r2Keys(id)).toHaveLength(1)
+      expect((await api(`/api/deleted/${id}`, { method: "DELETE" })).status).toBe(204)
+      expect(await r2Keys(id)).toEqual([])
+      expect((await api(`/api/photos/${photoId}`)).status).toBe(404)
+    })
+
     it("erases only recipes already in Baru dihapus", async () => {
       const id = await created({ title: "Kolak Pisang", text: "" })
       expect((await api(`/api/deleted/${id}`, { method: "DELETE" })).status).toBe(404)
@@ -111,6 +138,43 @@ describe("api", () => {
       expect((await api(`/api/deleted/${id}`, { method: "DELETE" })).status).toBe(204)
       expect(await deleted()).toEqual([])
       expect((await env.DB.prepare("select count(*) as n from recipe").first())?.n).toBe(0)
+    })
+  })
+
+  describe("photos", () => {
+    it("stores photos in the order added and serves them through the API", async () => {
+      const id = await created({ title: "Lumpur Surga", text: "" })
+      const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 9])
+      const first = await addPhoto(id, JPEG)
+      expect(first.status).toBe(200)
+      const { id: firstId } = await first.json<{ id: string }>()
+      const { id: secondId } = await (await addPhoto(id, png)).json<{ id: string }>()
+
+      expect(await photoIds(id)).toEqual([firstId, secondId])
+      expect(await (await api("/api/recipes")).json()).toMatchObject([{ id, photoId: firstId }])
+
+      const res = await api(`/api/photos/${secondId}`)
+      expect(res.status).toBe(200)
+      expect(res.headers.get("content-type")).toBe("image/png")
+      expect(new Uint8Array(await res.arrayBuffer())).toEqual(png)
+    })
+
+    it("refuses files that aren't photos, and photos for missing recipes", async () => {
+      const id = await created({ title: "Lumpur Surga", text: "" })
+      const text = new TextEncoder().encode("<svg onload=alert(1)>")
+      expect((await addPhoto(id, text)).status).toBe(400)
+      expect((await addPhoto("nope", JPEG)).status).toBe(404)
+      expect(await r2Keys(id)).toEqual([])
+      expect(await r2Keys("nope")).toEqual([])
+    })
+
+    it("erases a removed photo and its file", async () => {
+      const id = await created({ title: "Lumpur Surga", text: "" })
+      const { id: photoId } = await (await addPhoto(id, JPEG)).json<{ id: string }>()
+      expect((await api(`/api/photos/${photoId}`, { method: "DELETE" })).status).toBe(204)
+      expect(await photoIds(id)).toEqual([])
+      expect(await r2Keys(id)).toEqual([])
+      expect((await api(`/api/photos/${photoId}`, { method: "DELETE" })).status).toBe(404)
     })
   })
 
@@ -162,8 +226,8 @@ describe("api", () => {
 
       const list = await (await api("/api/recipes")).json()
       expect(list).toEqual([
-        { id: expect.any(String), title: "Gado-gado", author: "Mama", favorite: false },
-        { id: expect.any(String), title: "Sop Buntut", author: "Mama", favorite: false }
+        { id: expect.any(String), title: "Gado-gado", author: "Mama", favorite: false, photoId: null },
+        { id: expect.any(String), title: "Sop Buntut", author: "Mama", favorite: false, photoId: null }
       ])
     })
 
@@ -181,7 +245,7 @@ describe("api", () => {
       await created({ title: "Kue 100%", text: "" })
       await created({ title: "Kue biasa", text: "" })
       const res = await api(`/api/recipes?q=${encodeURIComponent("100%")}`)
-      expect(await res.json()).toEqual([{ id: expect.any(String), title: "Kue 100%", author: "dev", favorite: false }])
+      expect(await res.json()).toEqual([{ id: expect.any(String), title: "Kue 100%", author: "dev", favorite: false, photoId: null }])
       expect(await (await api("/api/recipes?q=_")).json()).toEqual([])
     })
 
