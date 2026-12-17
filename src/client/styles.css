@@ -109,11 +109,23 @@
   --color-input: var(--border);
   --color-ring: var(--accent-glow);
 
+  /* The scan beam moving over a photo while it is read (screen 4). */
+  --animate-scan: scan 2.2s ease-in-out infinite alternate;
+
   /* Kumo geometry: 8–10px buttons. */
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 10px;
   --radius-xl: 14px;
+}
+
+@keyframes scan {
+  from {
+    top: 0%;
+  }
+  to {
+    top: 100%;
+  }
 }
 
 @layer base {
