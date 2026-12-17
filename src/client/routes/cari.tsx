@@ -1,13 +1,12 @@
-import { MagnifyingGlassIcon, PlusIcon, XIcon } from "@phosphor-icons/react"
+import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 import type { RecipeSummary } from "../../shared/api.ts"
 import { callApi } from "../api.ts"
 import { BottomNav } from "../components/BottomNav.tsx"
-import { EmptyState } from "../components/EmptyState.tsx"
+import { NoMatch } from "../components/NoMatch.tsx"
 import { Page } from "../components/Page.tsx"
 import { Thumbnail } from "../components/Thumbnail.tsx"
-import { buttonVariants } from "../components/ui/button.tsx"
 import { splitMatches } from "../format.ts"
 
 // Screen 8, Cari: results show a thumbnail, the title and the matching bit of the recipe text.
@@ -74,18 +73,8 @@ function Search() {
       </label>
       {searched !== "" &&
         (results.length === 0 ? (
-          // Screen 11b. "Tambah resep ini" starts a recipe with the search as its title.
           <div className="pt-12">
-            <EmptyState
-              icon={<MagnifyingGlassIcon size={42} />}
-              title={`Tidak ketemu "${searched}"`}
-              body="Coba kata lain, misalnya nama bahannya. Atau mungkin belum ada yang menulis resep ini."
-            >
-              <Link to="/resep/baru" search={{ judul: searched }} className={buttonVariants({ size: "xl", className: "text-lg" })}>
-                <PlusIcon weight="bold" />
-                Tambah resep ini
-              </Link>
-            </EmptyState>
+            <NoMatch query={searched} />
           </div>
         ) : (
           <>
