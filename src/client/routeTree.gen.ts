@@ -16,6 +16,7 @@ import { Route as SemuaRouteImport } from './routes/semua'
 import { Route as ResepBaruRouteImport } from './routes/resep/baru'
 import { Route as ResepIdIndexRouteImport } from './routes/resep/$id/index'
 import { Route as ResepIdFotoRouteImport } from './routes/resep/$id/foto'
+import { Route as ResepIdUbahRouteImport } from './routes/resep/$id/ubah'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,6 +53,11 @@ const ResepIdFotoRoute = ResepIdFotoRouteImport.update({
   path: '/resep/$id/foto',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResepIdUbahRoute = ResepIdUbahRouteImport.update({
+  id: '/resep/$id/ubah',
+  path: '/resep/$id/ubah',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -60,6 +66,7 @@ export interface FileRoutesByFullPath {
   '/semua': typeof SemuaRoute
   '/resep/baru': typeof ResepBaruRoute
   '/resep/$id/foto': typeof ResepIdFotoRoute
+  '/resep/$id/ubah': typeof ResepIdUbahRoute
   '/resep/$id/': typeof ResepIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -69,6 +76,7 @@ export interface FileRoutesByTo {
   '/semua': typeof SemuaRoute
   '/resep/baru': typeof ResepBaruRoute
   '/resep/$id/foto': typeof ResepIdFotoRoute
+  '/resep/$id/ubah': typeof ResepIdUbahRoute
   '/resep/$id': typeof ResepIdIndexRoute
 }
 export interface FileRoutesById {
@@ -79,6 +87,7 @@ export interface FileRoutesById {
   '/semua': typeof SemuaRoute
   '/resep/baru': typeof ResepBaruRoute
   '/resep/$id/foto': typeof ResepIdFotoRoute
+  '/resep/$id/ubah': typeof ResepIdUbahRoute
   '/resep/$id/': typeof ResepIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -90,6 +99,7 @@ export interface FileRouteTypes {
     | '/semua'
     | '/resep/baru'
     | '/resep/$id/foto'
+    | '/resep/$id/ubah'
     | '/resep/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -99,6 +109,7 @@ export interface FileRouteTypes {
     | '/semua'
     | '/resep/baru'
     | '/resep/$id/foto'
+    | '/resep/$id/ubah'
     | '/resep/$id'
   id:
     | '__root__'
@@ -108,6 +119,7 @@ export interface FileRouteTypes {
     | '/semua'
     | '/resep/baru'
     | '/resep/$id/foto'
+    | '/resep/$id/ubah'
     | '/resep/$id/'
   fileRoutesById: FileRoutesById
 }
@@ -118,6 +130,7 @@ export interface RootRouteChildren {
   SemuaRoute: typeof SemuaRoute
   ResepBaruRoute: typeof ResepBaruRoute
   ResepIdFotoRoute: typeof ResepIdFotoRoute
+  ResepIdUbahRoute: typeof ResepIdUbahRoute
   ResepIdIndexRoute: typeof ResepIdIndexRoute
 }
 
@@ -172,6 +185,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResepIdFotoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/resep/$id/ubah': {
+      id: '/resep/$id/ubah'
+      path: '/resep/$id/ubah'
+      fullPath: '/resep/$id/ubah'
+      preLoaderRoute: typeof ResepIdUbahRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -182,6 +202,7 @@ const rootRouteChildren: RootRouteChildren = {
   SemuaRoute: SemuaRoute,
   ResepBaruRoute: ResepBaruRoute,
   ResepIdFotoRoute: ResepIdFotoRoute,
+  ResepIdUbahRoute: ResepIdUbahRoute,
   ResepIdIndexRoute: ResepIdIndexRoute,
 }
 export const routeTree = rootRouteImport

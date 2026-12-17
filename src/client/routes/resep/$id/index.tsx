@@ -1,4 +1,4 @@
-import { CaretLeftIcon, CaretRightIcon, StarIcon, SunIcon, WhatsappLogoIcon } from "@phosphor-icons/react"
+import { CaretLeftIcon, CaretRightIcon, PencilSimpleIcon, StarIcon, SunIcon, WhatsappLogoIcon } from "@phosphor-icons/react"
 import { createFileRoute, Link, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router"
 import { Effect } from "effect"
 import type { Recipe } from "../../../../shared/api.ts"
@@ -57,6 +57,7 @@ function RecipeView({ recipe, thisYear }: { readonly recipe: Recipe; readonly th
   const screenOn = useWakeLock()
   const back = useBack()
   const { favorite, toggle } = useFavorite(recipe)
+  const navigate = useNavigate()
   const photoId = recipe.photoIds[0]
   const overPhoto = photoId !== undefined
 
@@ -65,9 +66,14 @@ function RecipeView({ recipe, thisYear }: { readonly recipe: Recipe; readonly th
       <RoundButton overPhoto={overPhoto} aria-label="Kembali" onClick={back}>
         <CaretLeftIcon size={22} weight="bold" />
       </RoundButton>
-      <RoundButton overPhoto={overPhoto} aria-label="Favorit" aria-pressed={favorite} onClick={toggle}>
-        <StarIcon size={22} weight={favorite ? "fill" : "regular"} className={favorite ? "text-star" : undefined} />
-      </RoundButton>
+      <div className="flex gap-2.5">
+        <RoundButton overPhoto={overPhoto} aria-label="Ubah resep" onClick={() => void navigate({ to: "/resep/$id/ubah", params: { id: recipe.id } })}>
+          <PencilSimpleIcon size={21} />
+        </RoundButton>
+        <RoundButton overPhoto={overPhoto} aria-label="Favorit" aria-pressed={favorite} onClick={toggle}>
+          <StarIcon size={22} weight={favorite ? "fill" : "regular"} className={favorite ? "text-star" : undefined} />
+        </RoundButton>
+      </div>
     </div>
   )
 
