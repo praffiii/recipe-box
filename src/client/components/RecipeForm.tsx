@@ -8,6 +8,7 @@ import { shrinkPhoto } from "../lib/shrinkPhoto.ts"
 import { Page } from "./Page.tsx"
 import { newPhotos, PhotoField } from "./PhotoField.tsx"
 import type { FormPhoto } from "./PhotoField.tsx"
+import { RecipeTextBox } from "./RecipeTextBox.tsx"
 import { StickyBar } from "./StickyBar.tsx"
 import { Button } from "./ui/button.tsx"
 import { Field, FieldDescription, FieldError, FieldLabel } from "./ui/field.tsx"
@@ -120,14 +121,7 @@ export function RecipeForm({ heading, initial, recipeId, note, onDelete, onCance
             Resep
           </FieldLabel>
           <FieldDescription className="text-[15px]">Tulis bebas. Satu bahan satu baris.</FieldDescription>
-          <textarea
-            id={`${formId}-text`}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            placeholder={PLACEHOLDER}
-            maxLength={TEXT_MAX_LENGTH}
-            className="field-sizing-content min-h-70 w-full resize-none rounded-lg border border-input bg-surface px-4 py-3.5 text-lg leading-7 transition-colors outline-none placeholder:text-text-dim focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-          />
+          <RecipeTextBox id={`${formId}-text`} value={text} onChange={setText} placeholder={PLACEHOLDER} maxLength={TEXT_MAX_LENGTH} />
         </Field>
         <PhotoField
           photos={photos}
