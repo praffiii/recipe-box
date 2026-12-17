@@ -21,7 +21,7 @@ export default defineConfig({
             main: worker.main,
             miniflare: {
               ...worker.miniflare,
-              bindings: { ACCESS_TEAM_DOMAIN, ACCESS_AUD: "test-aud", ACCESS_DEV_BYPASS: "true", TEST_MIGRATIONS: migrations }
+              bindings: { ACCESS_TEAM_DOMAIN, ACCESS_AUD: "test-aud", ACCESS_DEV_BYPASS: "true", AI_FAKE: "true", TEST_MIGRATIONS: migrations }
             }
           })
         ],
@@ -41,7 +41,7 @@ export default defineConfig({
             // Explicit, so the bypass is off here whatever the other project sets.
             miniflare: {
               ...worker.miniflare,
-              bindings: { ACCESS_DEV_BYPASS: "false", ACCESS_TEAM_DOMAIN: "", ACCESS_AUD: "", TEST_MIGRATIONS: migrations }
+              bindings: { ACCESS_DEV_BYPASS: "false", ACCESS_TEAM_DOMAIN: "", ACCESS_AUD: "", AI_FAKE: "true", TEST_MIGRATIONS: migrations }
             }
           })
         ],

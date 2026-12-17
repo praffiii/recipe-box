@@ -10,6 +10,11 @@ describe("Worker without Access configured", () => {
     expect(await res.json()).toEqual({ error: "Unauthorized" })
   })
 
+  it("refuses a photo even with its exact URL", async () => {
+    const res = await exports.default.fetch(`https://example.com/api/photos/${crypto.randomUUID()}`)
+    expect(res.status).toBe(401)
+  })
+
   it("rejects a forged Access header", async () => {
     const res = await exports.default.fetch("https://example.com/api/me", { headers: { "Cf-Access-Jwt-Assertion": "forged" } })
     expect(res.status).toBe(401)

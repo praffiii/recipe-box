@@ -17,6 +17,8 @@ declare global {
       readonly ACCESS_DEV_BYPASS?: string
       /** Bound on the deployed Worker (`Workers.AI()`); absent under `alchemy dev`. */
       readonly AI?: Ai
+      /** "true" under `alchemy dev` and in the Worker tests: photos are read by a fake, not Workers AI. */
+      readonly AI_FAKE?: string
     }
   }
 }

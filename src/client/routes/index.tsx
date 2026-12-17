@@ -1,173 +1,112 @@
-import { CookingPotIcon, HouseIcon, MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react"
-import { createFileRoute, getRouteApi, Link, useNavigate } from "@tanstack/react-router"
-import { useEffect, useRef, useState } from "react"
+import { SparkleIcon, StarIcon, WhatsappLogoIcon } from "@phosphor-icons/react"
+import { createFileRoute, Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
-import type { RecipeSummary } from "../../shared/api.ts"
-import { callApi } from "../api.ts"
-import { buttonVariants } from "../components/ui/button.tsx"
-import { monogram } from "../format.ts"
-import { displayName, greeting } from "../greeting.ts"
+import type { Recipe } from "../../shared/api.ts"
+import { photoUrl } from "../../shared/api.ts"
+import { BottomNav } from "../components/BottomNav.tsx"
+import { DesktopHome } from "../components/DesktopHome.tsx"
+import { Greeting } from "../components/Greeting.tsx"
+import { HomeTabs } from "../components/HomeTabs.tsx"
+import { NoRecipes } from "../components/NoRecipes.tsx"
+import { Page } from "../components/Page.tsx"
+import { monogram, whatsappLink } from "../format.ts"
+import { loadHome } from "../home.ts"
+import { useFavorite } from "../lib/useFavorite.ts"
+import { useDesktop } from "../lib/useMediaQuery.ts"
 
-const root = getRouteApi("__root__")
-
-// Screen 2, Semua resep. The Hari ini and Favorit tabs come with those features.
+// Screen 1, Hari ini: one recipe a day for the whole family, full screen. Always dark, like a photo viewer.
 export const Route = createFileRoute("/")({
-  // `?q=` is the search, so back and reload keep it.
-  validateSearch: (search: { readonly q?: unknown }): { q?: string } => {
-    const q = typeof search.q === "number" ? String(search.q) : search.q
-    return typeof q === "string" && q.trim() !== "" ? { q } : {}
-  },
-  loaderDeps: ({ search: { q } }) => ({ q }),
-  loader: ({ deps: { q } }) => callApi((client) => client.recipes.list({ query: q === undefined ? {} : { q } })),
-  component: Home
+  staticData: { topBar: true },
+  loader: () => loadHome(),
+  component: Today
 })
 
-function Home() {
-  const { me, hour } = root.useLoaderData()
-  const recipes = Route.useLoaderData()
-  const { q = "" } = Route.useSearch()
-  const navigate = useNavigate({ from: "/" })
-  const searchRef = useRef<HTMLInputElement>(null)
-  const [query, setQuery] = useState(q)
-
-  // Search a moment after typing stops, not on every key.
-  useEffect(() => {
-    if (query.trim() === q.trim()) return
-    const timer = setTimeout(() => void navigate({ search: query.trim() === "" ? {} : { q: query }, replace: true }), 300)
-    return () => clearTimeout(timer)
-  }, [query, q, navigate])
-
-  const nav = <BottomNav onSearch={() => searchRef.current?.focus()} />
-
-  // Screen 11a: nothing to search yet.
-  if (recipes.length === 0 && q === "") {
+function Today() {
+  const { today: recipe, recipes } = Route.useLoaderData()
+  const desktop = useDesktop()
+  if (desktop) return <DesktopHome today={recipe} recipes={recipes} tab="semua" />
+  if (recipe === null) {
     return (
-      <>
-        <div className="flex min-h-[calc(100dvh-14rem)] items-center">
-          <EmptyState
-            icon={<CookingPotIcon size={42} />}
-            title="Belum ada resep"
-            body="Jadi yang pertama! Ketik resep keluarga, nanti bisa ditambah foto."
-            action={{ label: "Tambah resep", search: {} }}
-          />
-        </div>
-        {nav}
-      </>
+      <Page className="flex flex-col pb-32">
+        <Greeting />
+        <NoRecipes />
+        <BottomNav active="beranda" />
+      </Page>
     )
   }
+  return <TodayRecipe recipe={recipe} />
+}
 
+function TodayRecipe({ recipe }: { readonly recipe: Recipe }) {
+  const { favorite, toggle } = useFavorite(recipe)
+  const photoId = recipe.photoIds[0]
   return (
-    <div className="flex flex-col pb-32">
-      {/* Where the tabs will sit. Tapping the name reopens "Mau dipanggil apa?". */}
-      <p className="text-[17px] font-semibold text-text-muted">
-        {greeting(hour)},{" "}
-        <Link to="." search={{ nama: true }} className="text-text-primary underline decoration-text-dim decoration-dotted underline-offset-4">
-          {displayName(me)}
-        </Link>{" "}
-        👋
-      </p>
-      <h1 className="mt-6 bg-linear-to-b from-text-primary from-30% to-text-muted bg-clip-text text-4xl leading-9.5 font-bold tracking-[-0.03em] text-transparent">
-        Semua resep
-        <br />
-        keluarga
-      </h1>
-      <label className="mt-6 flex h-13.5 items-center gap-2.5 rounded-md border bg-surface-2 pl-4 text-text-muted shadow-xs inset-shadow-[0_1px_0_color-mix(in_oklab,var(--ink)_6%,transparent)] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
-        <MagnifyingGlassIcon size={20} className="shrink-0" />
-        <input
-          ref={searchRef}
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Cari resep atau bahan"
-          aria-label="Cari resep atau bahan"
-          enterKeyHint="search"
-          className="h-full min-w-0 flex-1 bg-transparent pr-4 text-[17px] text-text-primary outline-none placeholder:text-text-muted"
-        />
-      </label>
-      {recipes.length === 0 ? (
-        // Screen 11b. "Tambah resep ini" starts a recipe with the search as its title.
-        <div className="pt-12">
-          <EmptyState
-            icon={<MagnifyingGlassIcon size={42} />}
-            title={`Tidak ketemu "${q.trim()}"`}
-            body="Coba kata lain, misalnya nama bahannya. Atau mungkin belum ada yang menulis resep ini."
-            action={{ label: "Tambah resep ini", search: { judul: q.trim() } }}
-          />
+    <div className="dark fixed inset-0 overflow-hidden bg-bg text-text-primary">
+      {photoId === undefined ? (
+        <div aria-hidden className="absolute inset-0 flex items-center justify-center bg-linear-to-b from-accent-glow/30 to-bg">
+          <span className="text-[160px] font-bold tracking-[-0.05em] text-ink/8">{monogram(recipe.title)}</span>
         </div>
       ) : (
-        <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          {recipes.map((recipe) => (
-            <li key={recipe.id}>
-              <RecipeTile recipe={recipe} />
-            </li>
-          ))}
-        </ul>
+        <img src={photoUrl(photoId)} alt="" className="absolute inset-0 size-full object-cover" />
       )}
-      {nav}
+      {/* Darkens the photo where text sits: the tabs at the top, the recipe at the bottom. */}
+      <div aria-hidden className="absolute inset-0 bg-linear-to-b from-bg/55 via-bg/0 via-30% to-bg/95" />
+      <div aria-hidden className="pointer-events-none absolute -top-55 left-1/2 h-90 w-130 -translate-x-1/2 rounded-full bg-accent-glow/22 blur-[60px]" />
+      <div className="relative mx-auto flex h-full max-w-160 flex-col px-5 pt-[calc(env(safe-area-inset-top)+3.5rem)] pb-[calc(max(0.875rem,env(safe-area-inset-bottom))+6.5rem)]">
+        <HomeTabs />
+        <div className="mt-auto flex items-end gap-4">
+          <div className="flex min-w-0 flex-1 flex-col items-start">
+            <Greeting className="text-text-body" />
+            <p className="mt-2.5 flex items-center gap-1.5 rounded-md border border-accent-glow/40 bg-accent-glow/25 px-2.5 py-1 text-sm font-semibold text-accent-text">
+              <SparkleIcon size={16} weight="bold" />
+              Resep hari ini
+            </p>
+            <h1 className="mt-2.5 text-[44px] leading-[46px] font-bold tracking-[-0.035em] break-words">{recipe.title}</h1>
+            <p className="mt-2.5 text-base text-text-muted">Ditulis {recipe.author}</p>
+            <Link
+              to="/resep/$id"
+              params={{ id: recipe.id }}
+              className="mt-3 flex h-11.5 items-center rounded-lg bg-text-primary px-5 text-[17px] font-bold text-bg transition hover:brightness-90"
+            >
+              Lihat resep
+            </Link>
+          </div>
+          <div className="flex shrink-0 flex-col gap-4 pb-1">
+            <SideAction label="Favorit" pressed={favorite} onClick={toggle}>
+              <StarIcon size={26} weight={favorite ? "fill" : "regular"} className={favorite ? "text-star" : undefined} />
+            </SideAction>
+            <SideAction label="Kirim" href={whatsappLink(recipe)}>
+              <WhatsappLogoIcon size={26} weight="fill" className="text-whatsapp" />
+            </SideAction>
+          </div>
+        </div>
+      </div>
+      <BottomNav active="beranda" />
     </div>
   )
 }
 
-// A recipe without a photo shows its initials (monogram) where the photo would be.
-function RecipeTile({ recipe }: { readonly recipe: RecipeSummary }) {
-  return (
-    <Link
-      to="/resep/$id"
-      params={{ id: recipe.id }}
-      className="block overflow-hidden rounded-xl border bg-surface transition-colors outline-none hover:border-ink/16 focus-visible:ring-3 focus-visible:ring-ring/50"
-    >
-      <div aria-hidden className="flex h-29 items-end bg-linear-to-br from-surface-2 to-surface pb-1.5 pl-2.5">
-        <span className="text-[60px] leading-[0.85] font-bold tracking-[-0.05em] text-ink/6">{monogram(recipe.title)}</span>
-      </div>
-      <div className="flex flex-col gap-0.5 px-3 pt-2.5 pb-3">
-        <span className="truncate text-base font-semibold text-text-primary">{recipe.title}</span>
-        <span className="truncate text-sm text-text-muted">{recipe.author}</span>
-      </div>
-    </Link>
+type SideActionProps =
+  | { readonly label: string; readonly children: ReactNode; readonly pressed: boolean; readonly onClick: () => void; readonly href?: undefined }
+  | { readonly label: string; readonly children: ReactNode; readonly href: string; readonly pressed?: undefined; readonly onClick?: undefined }
+
+/** A round see-through ("glass") button over the photo, with its label under it. */
+function SideAction({ label, children, ...action }: SideActionProps) {
+  const circle = "flex size-13 items-center justify-center rounded-full border border-ink/25 bg-bg/35 backdrop-blur-md"
+  const body = (
+    <>
+      <span className={circle}>{children}</span>
+      <span className="text-xs font-semibold text-text-primary">{label}</span>
+    </>
   )
-}
-
-interface EmptyStateProps {
-  readonly icon: ReactNode
-  readonly title: string
-  readonly body: string
-  readonly action: { readonly label: string; readonly search: { judul?: string } }
-}
-
-function EmptyState({ icon, title, body, action }: EmptyStateProps) {
-  return (
-    <div className="flex w-full flex-col items-center gap-3.5 text-center">
-      <div className="mb-1 flex size-22 items-center justify-center rounded-3xl border border-accent-glow/35 bg-linear-to-b from-accent-glow/28 to-accent-glow/10 text-accent-text">
-        {icon}
-      </div>
-      <h2 className="text-[26px] leading-8 font-bold tracking-[-0.015em] break-words text-text-primary">{title}</h2>
-      <p className="text-[17px] text-text-muted">{body}</p>
-      <Link to="/resep/baru" search={action.search} className={buttonVariants({ size: "xl", className: "mt-3.5 w-full text-lg" })}>
-        <PlusIcon weight="bold" />
-        {action.label}
-      </Link>
-    </div>
-  )
-}
-
-// "Dari foto" isn't built yet, so ＋ goes straight to typing a recipe.
-function BottomNav({ onSearch }: { readonly onSearch: () => void }) {
-  const item = "flex min-w-16 flex-col items-center gap-1 text-xs font-medium"
-  return (
-    <nav className="fixed inset-x-0 bottom-0 z-10 border-t bg-bg/82 pb-[max(0.875rem,env(safe-area-inset-bottom))] backdrop-blur-[10px]">
-      <div className="mx-auto flex h-17.5 max-w-160 items-center justify-between px-7">
-        <Link to="/" className={`${item} text-text-primary`}>
-          <HouseIcon size={24} weight="fill" />
-          Beranda
-        </Link>
-        <Link to="/resep/baru" aria-label="Tambah resep" className={buttonVariants({ className: "h-10.5 w-16 [&_svg]:size-5.5" })}>
-          <PlusIcon weight="bold" />
-        </Link>
-        <button type="button" onClick={onSearch} className={`${item} text-text-muted`}>
-          <MagnifyingGlassIcon size={24} />
-          Cari
-        </button>
-      </div>
-    </nav>
+  const className = "flex flex-col items-center gap-1.5"
+  return action.href === undefined ? (
+    <button type="button" aria-pressed={action.pressed} onClick={action.onClick} className={className}>
+      {body}
+    </button>
+  ) : (
+    <a href={action.href} target="_blank" rel="noreferrer" aria-label={`${label} ke WhatsApp`} className={className}>
+      {body}
+    </a>
   )
 }

@@ -11,3 +11,6 @@ export function useMediaQuery(query: string): boolean {
     () => window.matchMedia(query).matches
   )
 }
+
+/** True from 1024px, where the computer layout (D1–D6) takes over. */
+export const useDesktop = (): boolean => useMediaQuery("(min-width: 1024px)")

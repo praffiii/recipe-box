@@ -88,3 +88,35 @@ export const parseInline = (text: string): ReadonlyArray<Span> => {
   if (last < text.length) spans.push({ text: text.slice(last), bold: false })
   return spans
 }
+
+/** How the edit box colours a piece of text. Only colours: every piece keeps the textarea's font, so the caret lines up. */
+export type Tone = "plain" | "heading" | "action" | "marker" | "unsure" | "unsure-bracket"
+
+export interface Piece {
+  readonly text: string
+  readonly tone: Tone
+}
+
+const UNSURE = /\[\?([^\]\n]+)\]/g
+
+/** One line of the edit box, cut into coloured pieces (docs/specs, "Edit box colouring"). */
+export const colourLine = (line: string): ReadonlyArray<Piece> => {
+  if (ACTION.test(line)) return [{ text: line, tone: "action" }]
+  const lineTone: Tone = readLine(line).kind === "heading" ? "heading" : "plain"
+  const pieces: Array<Piece> = []
+  let rest = line
+  // The list dash or step number is dimmed, the rest keeps the line's colour.
+  const marker = /^\s*(?:[-•]|\d+[.)])\s+/.exec(rest)
+  if (marker !== null) {
+    pieces.push({ text: marker[0], tone: "marker" })
+    rest = rest.slice(marker[0].length)
+  }
+  let last = 0
+  for (const match of rest.matchAll(UNSURE)) {
+    if (match.index > last) pieces.push({ text: rest.slice(last, match.index), tone: lineTone })
+    pieces.push({ text: "[?", tone: "unsure-bracket" }, { text: match[1] ?? "", tone: "unsure" }, { text: "]", tone: "unsure-bracket" })
+    last = match.index + match[0].length
+  }
+  if (last < rest.length) pieces.push({ text: rest.slice(last), tone: lineTone })
+  return pieces
+}

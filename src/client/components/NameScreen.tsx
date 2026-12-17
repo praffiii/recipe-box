@@ -4,7 +4,7 @@ import type { FormEvent } from "react"
 import { NAME_MAX_LENGTH } from "../../shared/api.ts"
 import { callApi } from "../api.ts"
 import { greeting } from "../greeting.ts"
-import { useMediaQuery } from "../lib/useMediaQuery.ts"
+import { useDesktop } from "../lib/useMediaQuery.ts"
 import { Logo } from "./Logo.tsx"
 import { StickyBar } from "./StickyBar.tsx"
 import { Button } from "./ui/button.tsx"
@@ -29,7 +29,7 @@ const DESCRIPTION = "Nama ini muncul di sapaan dan di resep yang kamu tambahkan.
  * The family sees this name in greetings and in "Ditulis …" on every recipe the person adds.
  */
 export function NameScreen({ initialName, hour, onSaved, onCancel }: Props) {
-  const desktop = useMediaQuery("(min-width: 1024px)")
+  const desktop = useDesktop()
   const [value, setValue] = useState(initialName)
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)

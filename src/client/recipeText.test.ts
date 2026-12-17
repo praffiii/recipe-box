@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { parseInline, parseRecipeText } from "./recipeText.ts"
+import { colourLine, parseInline, parseRecipeText } from "./recipeText.ts"
 
 describe("parseRecipeText", () => {
   it("reads Lumpur Surga: headings, a bracketed action, list lines, and blocks", () => {
@@ -81,5 +81,29 @@ describe("parseInline", () => {
 
   it("leaves amounts and lone asterisks alone", () => {
     expect(parseInline("20 gr / 2 sdm * secukupnya")).toEqual([{ text: "20 gr / 2 sdm * secukupnya", bold: false }])
+  })
+})
+
+describe("colourLine", () => {
+  it("colours headings and → actions as whole lines", () => {
+    expect(colourLine("Bahan lapisan hijau:")).toEqual([{ text: "Bahan lapisan hijau:", tone: "heading" }])
+    expect(colourLine("→ aduk rata")).toEqual([{ text: "→ aduk rata", tone: "action" }])
+  })
+
+  it("dims the list dash or step number", () => {
+    expect(colourLine("- 3 butir telur")).toEqual([
+      { text: "- ", tone: "marker" },
+      { text: "3 butir telur", tone: "plain" }
+    ])
+    expect(colourLine("2. Kukus")).toEqual([
+      { text: "2. ", tone: "marker" },
+      { text: "Kukus", tone: "plain" }
+    ])
+  })
+
+  it("marks unsure words, keeping every character so the caret lines up", () => {
+    const pieces = colourLine("- 1 sdt pasta [?pandan] hijau")
+    expect(pieces.map((piece) => piece.text).join("")).toBe("- 1 sdt pasta [?pandan] hijau")
+    expect(pieces).toContainEqual({ text: "pandan", tone: "unsure" })
   })
 })
