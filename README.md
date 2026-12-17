@@ -22,4 +22,4 @@ bun run lint
 bun run test
 ```
 
-`bun run dev` serves the app at http://localhost:1337 signed in as `dev@localhost`.
+`bun run dev` serves the app at http://localhost:1337 signed in as `dev@localhost`. In dev and tests, "Dari foto" returns a fixed sample reading (`AI_FAKE`) instead of calling Workers AI; only the prod Worker reads photos for real.
