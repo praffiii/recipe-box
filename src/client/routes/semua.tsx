@@ -1,11 +1,13 @@
 import { MagnifyingGlassIcon, TrashIcon } from "@phosphor-icons/react"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { callApi } from "../api.ts"
 import { BottomNav } from "../components/BottomNav.tsx"
+import { DesktopHome } from "../components/DesktopHome.tsx"
 import { HomeTabs } from "../components/HomeTabs.tsx"
 import { NoRecipes } from "../components/NoRecipes.tsx"
 import { Page } from "../components/Page.tsx"
 import { RecipeTile } from "../components/RecipeTile.tsx"
+import { loadHome } from "../home.ts"
+import { useDesktop } from "../lib/useMediaQuery.ts"
 
 // Screen 2, Semua resep: every recipe, newest first.
 export const Route = createFileRoute("/semua")({
@@ -16,12 +18,15 @@ export const Route = createFileRoute("/semua")({
     return typeof q === "string" && q.trim() !== "" ? { q } : {}
   },
   loaderDeps: ({ search: { q } }) => ({ q }),
-  loader: ({ deps: { q } }) => callApi((client) => client.recipes.list({ query: q === undefined ? {} : { q } })),
+  loader: ({ deps: { q } }) => loadHome(q),
   component: AllRecipes
 })
 
 function AllRecipes() {
-  const recipes = Route.useLoaderData()
+  const { today, recipes } = Route.useLoaderData()
+  const { q } = Route.useSearch()
+  const desktop = useDesktop()
+  if (desktop) return <DesktopHome today={today} recipes={recipes} tab="semua" q={q} />
   return (
     <Page className="flex flex-col pb-32">
       <HomeTabs />

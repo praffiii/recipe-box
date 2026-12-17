@@ -1,21 +1,26 @@
 import { StarIcon } from "@phosphor-icons/react"
 import { createFileRoute } from "@tanstack/react-router"
-import { callApi } from "../api.ts"
 import { BottomNav } from "../components/BottomNav.tsx"
+import { DesktopHome } from "../components/DesktopHome.tsx"
 import { EmptyState } from "../components/EmptyState.tsx"
 import { HomeTabs } from "../components/HomeTabs.tsx"
 import { Page } from "../components/Page.tsx"
 import { RecipeTile } from "../components/RecipeTile.tsx"
+import { loadHome } from "../home.ts"
+import { useDesktop } from "../lib/useMediaQuery.ts"
 
 // The Favorit tab: the signed-in person's starred recipes, so parents can tap instead of typing a search.
 export const Route = createFileRoute("/favorit")({
   staticData: { topBar: true },
-  loader: async () => (await callApi((client) => client.recipes.list({ query: {} }))).filter((recipe) => recipe.favorite),
+  loader: () => loadHome(),
   component: Favorites
 })
 
 function Favorites() {
-  const recipes = Route.useLoaderData()
+  const { today, recipes: all } = Route.useLoaderData()
+  const desktop = useDesktop()
+  if (desktop) return <DesktopHome today={today} recipes={all} tab="favorit" />
+  const recipes = all.filter((recipe) => recipe.favorite)
   return (
     <Page className="flex flex-col pb-32">
       <HomeTabs />

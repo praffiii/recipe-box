@@ -3,24 +3,28 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import type { Recipe } from "../../shared/api.ts"
 import { photoUrl } from "../../shared/api.ts"
-import { callApi } from "../api.ts"
 import { BottomNav } from "../components/BottomNav.tsx"
+import { DesktopHome } from "../components/DesktopHome.tsx"
 import { Greeting } from "../components/Greeting.tsx"
 import { HomeTabs } from "../components/HomeTabs.tsx"
 import { NoRecipes } from "../components/NoRecipes.tsx"
 import { Page } from "../components/Page.tsx"
 import { monogram, whatsappLink } from "../format.ts"
+import { loadHome } from "../home.ts"
 import { useFavorite } from "../lib/useFavorite.ts"
+import { useDesktop } from "../lib/useMediaQuery.ts"
 
 // Screen 1, Hari ini: one recipe a day for the whole family, full screen. Always dark, like a photo viewer.
 export const Route = createFileRoute("/")({
   staticData: { topBar: true },
-  loader: () => callApi((client) => client.recipes.today()),
+  loader: () => loadHome(),
   component: Today
 })
 
 function Today() {
-  const recipe = Route.useLoaderData()
+  const { today: recipe, recipes } = Route.useLoaderData()
+  const desktop = useDesktop()
+  if (desktop) return <DesktopHome today={recipe} recipes={recipes} tab="semua" />
   if (recipe === null) {
     return (
       <Page className="flex flex-col pb-32">
