@@ -162,6 +162,20 @@ describe("api", () => {
       expect(new Uint8Array(await res.arrayBuffer())).toEqual(png)
     })
 
+    it("refuses an oversized upload before reading it", async () => {
+      const id = await created({ title: "Lumpur Surga", text: "" })
+      const declaredHuge = await api(`/api/recipes/${id}/photos`, {
+        method: "POST",
+        headers: { "content-type": "image/jpeg", "content-length": String(9 * 1024 * 1024) },
+        body: JPEG
+      })
+      expect(declaredHuge.status).toBe(413)
+      const bytes = new Uint8Array(5 * 1024 * 1024 + 1)
+      bytes.set(JPEG)
+      expect((await addPhoto(id, bytes)).status).toBe(400)
+      expect(await photoIds(id)).toEqual([])
+    })
+
     it("refuses files that aren't photos, and photos for missing recipes", async () => {
       const id = await created({ title: "Lumpur Surga", text: "" })
       const text = new TextEncoder().encode("<svg onload=alert(1)>")

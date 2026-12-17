@@ -27,12 +27,26 @@ const AppLive = Layer.mergeAll(HttpApiBuilder.layer(Api), NotFoundLive).pipe(
 // `cloudflare:workers`, and no request-time I/O happens during layer build.
 const api = HttpRouter.toWebHandler(AppLive, { routerConfig: FindMyWay.strictConfig })
 
+/**
+ * The biggest request body the API reads: a photo (5 MB at most) or one photo sent as text for reading.
+ * Checked before the body is read, so an oversized upload is never held in memory.
+ */
+const BODY_MAX_BYTES = 8 * 1024 * 1024
+
+/** A body without a declared size (chunked) or over the limit is refused unread. */
+const bodyTooBig = (request: Request) => {
+  if (request.body === null) return false
+  const length = Number(request.headers.get("content-length") ?? Number.NaN)
+  return !Number.isFinite(length) || length > BODY_MAX_BYTES
+}
+
 export default {
   // Every request that reaches the Worker (the /api/* routes) must carry a valid
   // Access JWT, so traffic that somehow bypasses Access is still rejected.
   async fetch(request, workerEnv) {
     const email = await verifyAccess(request, readAccessConfig(workerEnv))
     if (email === undefined) return Response.json({ error: "Unauthorized" }, { status: 401 })
+    if (bodyTooBig(request)) return Response.json({ error: "PayloadTooLarge" }, { status: 413 })
     return api.handler(request, Context.make(CurrentUser, { email }))
   }
 } satisfies ExportedHandler<Cloudflare.Env>
