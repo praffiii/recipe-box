@@ -1,10 +1,11 @@
 import { createRouter, RouterProvider } from "@tanstack/react-router"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
+import { LoadFailed } from "./components/LoadFailed.tsx"
 import { routeTree } from "./routeTree.gen.ts"
 import "./styles.css"
 
-const router = createRouter({ routeTree, scrollRestoration: true })
+const router = createRouter({ routeTree, scrollRestoration: true, defaultErrorComponent: LoadFailed })
 
 declare module "@tanstack/react-router" {
   interface Register {
