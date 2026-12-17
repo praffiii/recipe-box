@@ -75,6 +75,8 @@ export const RecipesGroup = HttpApiGroup.make("recipes")
       success: Schema.Array(RecipeSummary)
     })
   )
+  // "Resep hari ini": one recipe per day for the whole family, or null with no recipes yet.
+  .add(HttpApiEndpoint.get("today", "/api/today", { success: Schema.NullOr(Recipe) }))
   // The author is always the signed-in person.
   .add(HttpApiEndpoint.post("create", "/api/recipes", { payload: NewRecipe, success: Schema.Struct({ id: Schema.String }) }))
   .add(

@@ -1,6 +1,7 @@
 import { env, exports } from "cloudflare:workers"
 import { beforeEach, describe, expect, it } from "vitest"
 import { DEV_EMAIL } from "./access.ts"
+import { jakartaDay } from "./api/recipes.ts"
 
 const api = (path: string, init?: RequestInit) => exports.default.fetch(`https://example.com${path}`, init)
 
@@ -35,6 +36,8 @@ const photoIds = async (recipeId: string) => (await (await api(`/api/recipes/${r
 
 /** The photo files stored for one recipe. */
 const r2Keys = async (recipeId: string) => (await env.PHOTOS.list({ prefix: `recipes/${recipeId}/` })).objects.map((object) => object.key)
+
+const today = async () => (await api("/api/today")).json<{ title: string } | null>()
 
 const created = async (body: { readonly title: string; readonly text: string }) => {
   const res = await createRecipe(body)
@@ -175,6 +178,27 @@ describe("api", () => {
       expect(await photoIds(id)).toEqual([])
       expect(await r2Keys(id)).toEqual([])
       expect((await api(`/api/photos/${photoId}`, { method: "DELETE" })).status).toBe(404)
+    })
+  })
+
+  describe("resep hari ini", () => {
+    it("is empty with no recipes", async () => {
+      expect(await today()).toBeNull()
+    })
+
+    it("picks the same recipe all day, from those with photos", async () => {
+      await created({ title: "Kue Bawang", text: "" })
+      const id = await created({ title: "Nasi Goreng", text: "- nasi" })
+      await created({ title: "Gado-gado", text: "" })
+      expect(await today()).not.toBeNull()
+      await addPhoto(id, JPEG)
+      expect(await today()).toMatchObject({ id, title: "Nasi Goreng", text: "- nasi", photoIds: [expect.any(String)] })
+      expect(await today()).toMatchObject({ id })
+    })
+
+    it("turns over at midnight in Jakarta", () => {
+      expect(jakartaDay(Date.parse("2026-12-17T16:59:59Z"))).toBe(jakartaDay(Date.parse("2026-12-17T00:00:00Z")))
+      expect(jakartaDay(Date.parse("2026-12-17T17:00:00Z"))).toBe(jakartaDay(Date.parse("2026-12-17T00:00:00Z")) + 1)
     })
   })
 

@@ -14,6 +14,12 @@ const AUTHOR = nameOf("r.created_by")
 /** A row whose `favorite` comes from SQLite's `exists (...)`: 0 or 1, as SQLite has no booleans. */
 type FavoriteRow<A extends { readonly favorite: boolean }> = Omit<A, "favorite"> & { readonly favorite: 0 | 1 }
 
+/**
+ * Days since 1970-01-01 in Asia/Jakarta (UTC+7, no daylight saving), so the whole family sees
+ * the same "Resep hari ini", and it changes at midnight in Jakarta.
+ */
+export const jakartaDay = (now: number) => Math.floor((now + 7 * 3_600_000) / 86_400_000)
+
 /** The first photo of recipe `r`, for its tile. */
 const FIRST_PHOTO = "(select p.id from recipe_photo p where p.recipe_id = r.id order by p.position limit 1)"
 
@@ -26,6 +32,19 @@ export const RecipesLive = HttpApiBuilder.group(Api, "recipes", (handlers) =>
     const firstPhoto = sql.literal(FIRST_PHOTO)
     // Whether the signed-in person starred recipe `r`.
     const favorite = (email: string) => sql`exists (select 1 from recipe_favorite f where f.recipe_id = r.id and f.email = ${email})`
+
+    /** The recipe page as `email` sees it, or undefined if it is missing or deleted. */
+    const read = (id: string, email: string) =>
+      Effect.gen(function*() {
+        const rows = yield* sql<FavoriteRow<Omit<Recipe, "photoIds">>>`select r.id, r.title, r.text, r.created_at,
+            ${author} as author, ${favorite(email)} as favorite
+          from recipe r left join member m on m.email = r.created_by
+          where r.id = ${id} and r.deleted_at is null`
+        const row = rows[0]
+        if (row === undefined) return undefined
+        const photoRows = yield* sql<{ readonly id: string }>`select id from recipe_photo where recipe_id = ${id} order by position`
+        return new Recipe({ ...row, favorite: row.favorite === 1, photoIds: photoRows.map((photo) => photo.id) })
+      }).pipe(Effect.orDie)
     return handlers
       .handle("list", ({ query: { q } }) =>
         Effect.gen(function*() {
@@ -50,16 +69,22 @@ export const RecipesLive = HttpApiBuilder.group(Api, "recipes", (handlers) =>
       .handle("get", ({ params: { id } }) =>
         Effect.gen(function*() {
           const { email } = yield* CurrentUser
-          const rows = yield* sql<FavoriteRow<Recipe>>`select r.id, r.title, r.text, r.created_at, ${author} as author,
-              ${favorite(email)} as favorite
-            from recipe r left join member m on m.email = r.created_by
-            where r.id = ${id} and r.deleted_at is null`.pipe(Effect.orDie)
-          const row = rows[0]
-          if (row === undefined) return yield* Effect.fail(new RecipeNotFound())
-          const photoRows = yield* sql<{ readonly id: string }>`select id from recipe_photo
-            where recipe_id = ${id} order by position`.pipe(Effect.orDie)
-          return new Recipe({ ...row, favorite: row.favorite === 1, photoIds: photoRows.map((photo) => photo.id) })
+          const recipe = yield* read(id, email)
+          if (recipe === undefined) return yield* Effect.fail(new RecipeNotFound())
+          return recipe
         }))
+      .handle("today", () =>
+        Effect.gen(function*() {
+          const { email } = yield* CurrentUser
+          // Only recipes with photos while any has one (the screen is a full-screen photo), else all of them.
+          const candidates = yield* sql<{ readonly id: string }>`select r.id from recipe r
+            where r.deleted_at is null
+              and (exists (select 1 from recipe_photo p where p.recipe_id = r.id)
+                or not exists (select 1 from recipe_photo p join recipe x on x.id = p.recipe_id where x.deleted_at is null))
+            order by r.created_at, r.id`
+          const picked = candidates[jakartaDay(Date.now()) % Math.max(candidates.length, 1)]
+          return picked === undefined ? null : ((yield* read(picked.id, email)) ?? null)
+        }).pipe(Effect.orDie))
       .handle("addPhoto", ({ params: { id }, payload }) =>
         Effect.gen(function*() {
           const contentType = imageType(payload)
